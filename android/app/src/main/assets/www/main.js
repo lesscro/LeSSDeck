@@ -2137,6 +2137,8 @@ export function buildLayout() {
   buildDots();
   curPage = -1;
   goPage(idx, true);
+  sizeGlass(); // the screen may have changed shape
+  placeGlass();
   requestAnimationFrame(() => setActive(true));
 }
 
@@ -3258,7 +3260,7 @@ window.onAndroidBack = () => {
   else if (curPage !== homeIndex()) goPage(homeIndex(), true);
   else openOverview();
 };
-window.addEventListener('resize', () => { buildLayout(); goPage(curPage, true); fitPageBar(); });
+window.addEventListener('resize', () => { buildLayout(); goPage(curPage, true); fitPageBar(); placeGlass(); });
 
 let lastMoveTouch = 0;
 function noteMove() {
@@ -3645,6 +3647,8 @@ function loadWallpaper(rev) {
     if (!el) return;
     el.style.backgroundImage = `url("${url}")`;
     wallpaperRev = rev;
+    frostWallpaper(img);
+    placeGlass();
   };
   img.onerror = () => {
     if (wallpaperWant !== rev) return;
@@ -3652,6 +3656,53 @@ function loadWallpaper(rev) {
     wallpaperRetry = setTimeout(() => { if (wallpaperWant === rev) loadWallpaper(rev); }, wallpaperWait);
   };
   img.src = url;
+}
+// A blurred copy of the wallpaper, for the themes that frost their cards with it (theme-fluent.css). The compositor's
+// own blur (backdrop-filter) is drawn again on every frame, and on a slow phone a page swipe then loses half of its
+// frames (measured on a vivo 1805: 1 % late without it, 45 % with). This copy is drawn once, small, and each frosted
+// card shows the part of it that rests behind the card.
+let glassAr = 0;
+function frostWallpaper(img) {
+  const w = 200, h = Math.max(1, Math.round(w * img.naturalHeight / img.naturalWidth));
+  const canvas = document.createElement('canvas');
+  canvas.width = w;
+  canvas.height = h;
+  const ctx = canvas.getContext('2d');
+  if (!ctx) return;
+  // a blur fades out at the picture's edge: the picture is drawn a little larger, so that the fade falls outside
+  ctx.filter = 'blur(4px)';
+  ctx.drawImage(img, -12, -12 * h / w, w + 24, h + 24 * h / w);
+  glassAr = w / h;
+  document.documentElement.style.setProperty('--wp-glass', `url("${canvas.toDataURL('image/jpeg', 0.85)}")`);
+  sizeGlass();
+}
+// the size that copy has to cover the screen with, and the corner it starts from (the wallpaper is centered)
+function sizeGlass() {
+  if (!glassAr) return;
+  const vw = window.innerWidth, vh = window.innerHeight;
+  const cw = Math.max(vw, vh * glassAr), ch = Math.max(vh, vw / glassAr);
+  const root = document.documentElement.style;
+  root.setProperty('--wp-gw', `${cw}px`);
+  root.setProperty('--wp-gh', `${ch}px`);
+  root.setProperty('--wp-gx0', `${(vw - cw) / 2}px`);
+  root.setProperty('--wp-gy0', `${(vh - ch) / 2}px`);
+}
+// tells each frosted pane where it rests on the screen: a card, counted from its page's corner (a page fills the screen
+// when it rests), and the page dots, which float
+function placeGlass() {
+  for (const el of document.querySelectorAll('.w.card, .q-card')) {
+    const page = el.closest('.page');
+    if (!page) continue;
+    const r = el.getBoundingClientRect(), p = page.getBoundingClientRect();
+    el.style.setProperty('--wx', `${r.left - p.left}px`);
+    el.style.setProperty('--wy', `${r.top - p.top}px`);
+  }
+  const dots = document.getElementById('dots');
+  if (dots) {
+    const r = dots.getBoundingClientRect();
+    dots.style.setProperty('--wx', `${r.left}px`);
+    dots.style.setProperty('--wy', `${r.top}px`);
+  }
 }
 function applyWallpaper(w = {}) {
   const rev = cfg.wallpaperRev ?? null;

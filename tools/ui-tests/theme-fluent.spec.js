@@ -2,21 +2,24 @@
 // loads a font of its own, so these checks look at a built widget and at the loaded font, not only at the stylesheet.
 const { test, expect } = require('@playwright/test');
 
-async function show(page, display = {}) {
+async function show(page, display = {}, extra = {}) {
   await page.goto('/panel/style.css');
-  await page.evaluate((display) => {
+  await page.evaluate(({ display, extra }) => {
     localStorage.clear();
-    localStorage.setItem('pb-demo-config', JSON.stringify({ night: { enabled: false }, shortcuts: [],
+    localStorage.setItem('pb-demo-config', JSON.stringify({ night: { enabled: false }, shortcuts: [], ...extra,
       display: { idleReturnSec: 0, ...display },
       pages: [{ id: 'theme', title: 'Theme', widgets: [
         { id: 'cpu', type: 'stat', x: 0, y: 0, w: 4, h: 3, options: { metric: 'cpu' } },
         { id: 'gauge', type: 'gauge', x: 4, y: 0, w: 4, h: 3, options: { metric: 'gpu' } },
         { id: 'apps', type: 'phoneapps', x: 8, y: 0, w: 4, h: 6 },
       ] }] }));
-  }, display);
+  }, { display, extra });
   await page.goto('/panel/');
   await expect(page.locator('.w-stat').first()).toBeVisible();
 }
+
+// an 8 x 8 blue JPEG
+const JPEG = Buffer.from('/9j/4AAQSkZJRgABAgAAAQABAAD//gAPTGF2YzYzLjEuMTAwAP/bAEMACAYGBwYHCAgICAgICQkJCgoKCQkJCQoKCgoKCgwMDAoKCgoKCgoMDAwMDQ4NDQ0MDQ4ODw8PEhIRERUVFRkZH//EAEwAAQEAAAAAAAAAAAAAAAAAAAAGAQEBAAAAAAAAAAAAAAAAAAAFBxABAAAAAAAAAAAAAAAAAAAAABEBAAAAAAAAAAAAAAAAAAAAAP/AABEIAAgACAMBIgACEQADEQD/2gAMAwEAAhEDEQA/AJ0BWwD/2Q==', 'base64');
 
 test('the fluent theme reaches <html> with Windows blue over the stock accent and its own metric colours', async ({ page }) => {
   await show(page, { theme: 'fluent' });
@@ -58,4 +61,16 @@ test('the fluent theme sets its own font and leaves the apps bare on the card', 
     }, weight);
     expect(gap).toBeLessThan(0.5);
   }
+});
+
+test('the fluent theme frosts its cards with a blurred copy of the wallpaper, placed where each card rests', async ({ page }) => {
+  await page.route('**/wallpaper*', (route) => route.fulfill({ contentType: 'image/jpeg', body: JPEG }));
+  await show(page, { theme: 'fluent' }, { wallpaperRev: 7 });
+  await expect(page.locator('body')).toHaveClass(/has-wallpaper/);
+  // drawn once, small, and shown behind the card: not the compositor's blur, which is drawn again on every frame
+  await expect.poll(() => page.evaluate(() => document.documentElement.style.getPropertyValue('--wp-glass'))).toContain('url("data:image/jpeg');
+  const card = page.locator('.w-stat').first();
+  await expect.poll(() => card.evaluate((n) => n.style.getPropertyValue('--wx'))).toMatch(/^-?[\d.]+px$/);
+  expect(await card.evaluate((n) => getComputedStyle(n, '::before').backgroundImage)).toContain('data:image/jpeg');
+  expect(await card.evaluate((n) => getComputedStyle(n).backdropFilter)).toBe('none');
 });

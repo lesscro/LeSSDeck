@@ -102,6 +102,16 @@ vignette and glow are left out.
 - **This phone's apps.** The icons stand bare on the card as in the Start menu, with their names under them; a fill
   comes under the finger only. The search box is a field with the accent along its lower edge.
 - **Glass.** The Glass preset draws a quiet blue haze behind its cards instead of its mesh of colours.
+- **Acrylic.** With a wallpaper set (Settings › Display), every card, the Shortcuts pane and each AI quota card is a pane
+  of frosted glass over it: a blurred copy of the picture, drawn once when it loads, shown at the place that rests
+  behind the card, under a tint. The page dots and the page bar float on the wallpaper as one small pane. Nothing is
+  blurred again while a page slides: the compositor's own blur (`backdrop-filter`) lost about half the frames of a
+  swipe on a slow phone. Without a wallpaper the cards keep a plain surface.
+- **Shortcuts.** As the Start menu's pinned apps: the icons stand bare on the pane with their names under them, and a
+  fill comes under the finger only. A key with a picture keeps it, and a toggle keeps its frame and its light.
+- **Forecast.** A tile a day.
+- **Page bar.** With Page navigation set to Bar, it reads as the taskbar: an icon a page, and the accent along the
+  lower edge of the open one.
 
 The theme adds no animation, so reduced motion and e-ink change nothing more in it than in the panel.
 
