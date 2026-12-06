@@ -85,6 +85,26 @@ at the default teal the theme uses phosphor green; a chosen accent is kept. With
 animations) nothing blinks and the scanlines are left out. With **e-ink** on (Settings › Display), the scanlines,
 vignette and glow are left out.
 
+## Fluent theme
+
+**Settings › Display › Theme › Fluent** gives the panel the look of Windows 11 and of the "Windows 12 - Imagined" concept.
+
+- **Type.** Selawik, the open-source stand-in for Segoe UI published by Microsoft, in Regular, Semibold and Bold. It is
+  under the SIL Open Font License; the licence is next to the fonts in `fonts/`. It covers Latin only, so the other
+  scripts keep the panel's own fonts. A font chosen in Appearance replaces it, per widget as elsewhere.
+- **Colours.** A near-black ground and dark translucent cards with a hairline rim and 12 px corners. The metrics and the
+  statuses take their shades from the Windows accent palette: green for ok, amber for warnings, red for errors. Nothing
+  glows: dials, status dots and toggle keys are flat.
+- **Accent.** With the accent left at the default teal the theme uses Windows blue, on the active page, the search
+  field's lower edge and the armed state of an app. A chosen accent is kept.
+- **Titles.** Section titles are sentence case and semibold in the text colour. Labels are small and grey under
+  semibold values. A pushed value keeps its level colour in its title.
+- **This phone's apps.** The icons stand bare on the card as in the Start menu, with their names under them; a fill
+  comes under the finger only. The search box is a field with the accent along its lower edge.
+- **Glass.** The Glass preset draws a quiet blue haze behind its cards instead of its mesh of colours.
+
+The theme adds no animation, so reduced motion and e-ink change nothing more in it than in the panel.
+
 ## Wallpaper
 
 **Settings › Display › Wallpaper** puts a picture of your own (JPEG, PNG or WEBP, up to 4 MB) behind every page.

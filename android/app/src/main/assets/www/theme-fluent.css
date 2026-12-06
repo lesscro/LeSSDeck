@@ -1,0 +1,117 @@
+/* Fluent theme (Settings › Display › Theme): the panel with the look of Windows 11 and of the "Windows 12 - Imagined"
+   concept (Zared K on Behance). A near-black ground, dark acrylic cards with a hairline rim and generous corners, the
+   phone's apps set bare on the card as in the Start menu, one Windows blue for what can be acted on, and quiet grey
+   labels under the values.
+   The theme recolours through the panel's own colour variables, never with a filter over the page, so status colours
+   keep their meaning: ok stays green, warnings amber, errors red.
+   The selectors sit on <html> because widgets read the metric colours with getComputedStyle(document.documentElement).
+   This file targets Chromium 83 like the rest of the panel: no :is(), color-mix() or the inset property, and container
+   units only after a plain fallback.
+   Font: Selawik, the open-source stand-in for Segoe UI published by Microsoft (SIL OFL 1.1, licence next to it in
+   fonts/). Only its Regular, Semibold and Bold faces ship: the lighter ones have digits of uneven width, and the clock
+   would move with its seconds. It covers Latin only, so the other scripts keep the panel's own fonts. */
+
+@font-face { font-family: "PB Selawik"; src: url("fonts/selawk.ttf") format("truetype"); font-weight: 400; font-display: swap; unicode-range: U+0000-00FF, U+0100-017F, U+0192, U+0218-021B, U+0237, U+02C6-02C7, U+02D8-02DD, U+0300-0336, U+1E80-1E85, U+1EF2-1EF3, U+2013-2014, U+2018-201A, U+201C-201E, U+2020-2022, U+2026, U+2030, U+2039-203A, U+20AC, U+2122; }
+@font-face { font-family: "PB Selawik"; src: url("fonts/selawksb.ttf") format("truetype"); font-weight: 600; font-display: swap; unicode-range: U+0000-00FF, U+0100-017F, U+0192, U+0218-021B, U+0237, U+02C6-02C7, U+02D8-02DD, U+0300-0336, U+1E80-1E85, U+1EF2-1EF3, U+2013-2014, U+2018-201A, U+201C-201E, U+2020-2022, U+2026, U+2030, U+2039-203A, U+20AC, U+2122; }
+@font-face { font-family: "PB Selawik"; src: url("fonts/selawkb.ttf") format("truetype"); font-weight: 700; font-display: swap; unicode-range: U+0000-00FF, U+0100-017F, U+0192, U+0218-021B, U+0237, U+02C6-02C7, U+02D8-02DD, U+0300-0336, U+1E80-1E85, U+1EF2-1EF3, U+2013-2014, U+2018-201A, U+201C-201E, U+2020-2022, U+2026, U+2030, U+2039-203A, U+20AC, U+2122; }
+
+html[data-theme="fluent"] {
+  --bg: #0c0c0d;
+  --card: rgba(255, 255, 255, .05);
+  --card-hi: rgba(255, 255, 255, .085);
+  --line: rgba(255, 255, 255, .07);
+  --text: #f4f4f6;
+  --muted: #a9a9b2;
+  --dim: #70707a;
+  /* the metrics and the statuses take their shades from Windows' own accent palette, so they tell apart without a
+     glow */
+  --cpu: #6ccb5f;
+  --gpu: #c284ff;
+  --ram: #4cc2ff;
+  --swap: #ff99f2;
+  --net: #ffd164;
+  --up: #61d8d6;
+  --ping: #99e9ff;
+  --gputemp: #ff9966;
+  --hotspot: #ff99a4;
+  --gpupower: #ffd164;
+  --gpuclock: #dcc0ff;
+  --cputemp: #ff99a4;
+  --cpupower: #acee9d;
+  --ok: #6ccb5f;
+  --err: #ff99a4;
+  --warn: #ffd164;
+  --info: #4cc2ff;
+  --ambient: 76, 194, 255;
+}
+
+/* ---------- type ---------- */
+/* Selawik's normal line box is a third taller than Roboto's (its ascent and descent keep room for every accent), which
+   pushed the last rows out of dense widgets: the panel keeps the height it was laid out with */
+html[data-theme="fluent"] { font-family: "PB Selawik", Roboto, "Segoe UI", system-ui, sans-serif; line-height: 1.2; }
+html[data-theme="fluent"] body,
+html[data-theme="fluent"] button,
+html[data-theme="fluent"] input,
+html[data-theme="fluent"] select,
+html[data-theme="fluent"] textarea {
+  font-family: "PB Selawik", Roboto, "Segoe UI", system-ui, sans-serif;
+}
+
+/* a section title reads as a title: sentence case, semibold, in the text colour, not as a coloured legend */
+html[data-theme="fluent"] .w-title { font-size: 12px; letter-spacing: 0; text-transform: none; font-weight: 600; color: var(--text); }
+/* a pushed value keeps its level colour in its title, as under the white and terminal themes */
+html[data-theme="fluent"] .w .w-push .w-title { color: var(--c, var(--muted)); }
+
+/* a label sits under its value: small, grey, in sentence case */
+html[data-theme="fluent"] .t-label,
+html[data-theme="fluent"] .s-label,
+html[data-theme="fluent"] .g-label,
+html[data-theme="fluent"] .cd-l { text-transform: none; letter-spacing: 0; font-weight: 600; color: var(--muted); }
+
+/* values are semibold and set close; the big clock keeps a normal width (its weight falls to the Regular face) */
+html[data-theme="fluent"] .t-val b,
+html[data-theme="fluent"] .s-main b,
+html[data-theme="fluent"] .g-val,
+html[data-theme="fluent"] .q-pct { font-weight: 600; letter-spacing: -0.01em; }
+html[data-theme="fluent"] .clock { letter-spacing: -0.02em; }
+
+/* ---------- cards: an acrylic card with a hairline rim and a 12 px corner; nothing glows ---------- */
+html[data-theme="fluent"] .card { border-radius: 12px; border-radius: clamp(8px, 5cqmin, 14px); }
+html[data-theme="fluent"] .q-card { border-radius: 12px; }
+/* a shortcut key sits inside a card: it takes a corner a little tighter than the card's own */
+html[data-theme="fluent"] .key { border-radius: 10px; }
+
+html[data-theme="fluent"] .g-dial .fg,
+html[data-theme="fluent"] .q-dial .fg { filter: none; }
+html[data-theme="fluent"] .dot.on,
+html[data-theme="fluent"] .sess.busy .st,
+html[data-theme="fluent"] .sess.shell .st,
+html[data-theme="fluent"] .sess.waiting .st,
+html[data-theme="fluent"] .key.toggle.on::before,
+html[data-theme="fluent"] .st-row.state-1 .st-dot,
+html[data-theme="fluent"] .st-event .st-dot.state-1,
+html[data-theme="fluent"] .obs-pill.on .obs-led,
+html[data-theme="fluent"] .w-onair.on .oa-sign { box-shadow: none; }
+html[data-theme="fluent"] .key.k-cover.toggle.on::before { box-shadow: 0 0 0 2px rgba(0, 0, 0, .55); }
+html[data-theme="fluent"] .sa-sun,
+html[data-theme="fluent"] .mo-lit { filter: none; }
+
+/* ---------- this phone's apps: as in the Start menu, the icons stand bare on the card, a fill comes under the
+   finger only, and the search box is a field with the accent along its lower edge ---------- */
+html[data-theme="fluent"] .ap-search { border-radius: 8px; border-color: rgba(255, 255, 255, .09); background: rgba(255, 255, 255, .05); }
+html[data-theme="fluent"] .ap-search:focus { border-color: rgba(255, 255, 255, .22); box-shadow: inset 0 -2px 0 0 var(--accent); }
+html[data-theme="fluent"] .ap-tile { background: transparent; border-radius: 8px; }
+html[data-theme="fluent"] .ap-tile:active { transform: scale(.97); background: rgba(255, 255, 255, .07); }
+html[data-theme="fluent"] .ap-tile.armed { border-color: rgba(var(--ambient), .8); background: rgba(var(--ambient), .14); }
+html[data-theme="fluent"] .ap-tile.armed .ap-name { color: var(--text); }
+html[data-theme="fluent"] .ap-letter { border-radius: 8px; background: rgba(255, 255, 255, .08); color: var(--text); }
+html[data-theme="fluent"] .ap-name { font-size: 12px; color: var(--text); }
+
+/* the Glass preset draws a mesh of colours behind its cards so the glass shows: here a quiet blue haze, as the light
+   behind the Start menu */
+html[data-theme="fluent"] body:not(.has-wallpaper) .page.has-glass::before {
+  background:
+    radial-gradient(60% 70% at 18% 12%, rgba(76, 194, 255, .16), transparent 70%),
+    radial-gradient(50% 60% at 84% 92%, rgba(76, 194, 255, .1), transparent 70%),
+    var(--bg);
+}

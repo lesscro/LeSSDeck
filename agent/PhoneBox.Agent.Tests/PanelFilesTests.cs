@@ -8,9 +8,11 @@ public class PanelFilesTests
     [InlineData("index.html", "text/html; charset=utf-8")]
     [InlineData("main.js", "text/javascript; charset=utf-8")]
     [InlineData("theme-terminal.css", "text/css; charset=utf-8")]
+    [InlineData("theme-fluent.css", "text/css; charset=utf-8")]
     [InlineData("widgets/basic.js", "text/javascript; charset=utf-8")]
     [InlineData("fonts/JetBrainsMono.ttf", "font/ttf")]
     [InlineData("fonts/VT323-Regular.ttf", "font/ttf")]
+    [InlineData("fonts/selawk.ttf", "font/ttf")]
     [InlineData("fonts/Some.Font.woff2", "font/woff2")]
     public void ServesThePanelItsWidgetsAndFonts(string file, string type) =>
         Assert.Equal(type, PanelFiles.ContentType(file));
