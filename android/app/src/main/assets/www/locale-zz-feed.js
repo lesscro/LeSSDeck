@@ -15,7 +15,15 @@ window.PhoneBoxLocaleData = Object.assign(pbNightMerge(window.PhoneBoxLocaleData
     "panel": {
       "AI sessions working": "Sessions IA en cours",
       "Sessions open": "Sessions ouvertes",
-      "Waiting for you": "En attente de vous"
+      "Waiting for you": "En attente de vous",
+      "Assign controls in the computer’s Control Deck settings": "Attribuez des commandes dans les réglages Control Deck de l’ordinateur",
+      "Assign radio streams in the computer’s Control Deck settings": "Attribuez des flux radio dans les réglages Control Deck de l’ordinateur",
+      "Configure Voicemeeter bindings in desktop settings": "Configurez les liaisons Voicemeeter dans les réglages du bureau",
+      "Save an audio profile in desktop settings": "Enregistrez un profil audio dans les réglages du bureau",
+      "Connect this integration in desktop settings": "Connectez cette intégration dans les réglages du bureau",
+      "Configure the OBS connection in desktop settings": "Configurez la connexion OBS dans les réglages du bureau",
+      "Connect Plex in desktop settings": "Connectez Plex dans les réglages du bureau",
+      "Connect Spotify in desktop settings": "Connectez Spotify dans les réglages du bureau"
     },
     "strings": {
       "w.wx.wind": "Vent",
