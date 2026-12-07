@@ -169,6 +169,8 @@ body.dots-hidden #dots { display: none; }
 #dots.pagebar .dot i { display: none; }
 #dots.pagebar .dot-ic { display: inline-flex; align-items: center; font-size: 18px; line-height: 1; }
 #dots.pagebar .dot-ic svg { width: 18px; height: 18px; }
+#dots.pagebar .fl-ic { width: 30px; height: 30px; object-fit: contain; }
+#dots.pagebar .dot:not(.on) .fl-ic { opacity: .9; }
 #dots.pagebar .dot-nm { display: block; min-width: 0; font-size: 12.5px; font-weight: 600; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 #dots.pagebar .dot.on { color: var(--text); background: color-mix(in srgb, var(--accent, #2dd4bf) 22%, transparent); }
 #dots.pagebar .dot.aim, #dots.pagebar .dot:focus-visible { box-shadow: inset 0 0 0 1.5px var(--accent, #fff); }
@@ -442,11 +444,43 @@ body.night #navCard, body.night #navChip { display: none; }
 .wx-meta span { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 @container (max-height: 80px) { .w-clock .date, .w-clock .wx-meta { display: none; } }
 
+/* ---------- the Feed's header card: avatar, time, date, next events ---------- */
+.w-feed { display: flex; flex-direction: column; gap: 6px; padding: 14px 16px; overflow: hidden; }
+.fd-avatar { width: 40px; height: 40px; border-radius: 50%; overflow: hidden; flex: none; display: grid; place-items: center; background: rgba(255, 255, 255, .1); }
+.fd-avatar img { width: 100%; height: 100%; object-fit: cover; }
+.fd-avatar .fl-ic { width: 70%; height: 70%; object-fit: contain; }
+.fd-time { align-self: flex-start; font-size: 56px; font-weight: 300; letter-spacing: -0.02em; line-height: 1; font-variant-numeric: tabular-nums; white-space: nowrap; margin-top: auto; }
+.fd-date { font-size: 14px; color: var(--muted); }
+.fd-events { display: flex; flex-direction: column; gap: 6px; margin-top: 8px; margin-bottom: auto; min-height: 0; }
+.fd-ev { display: flex; align-items: center; gap: 8px; font-size: 13px; min-width: 0; }
+.fd-ev i { width: 3px; align-self: stretch; border-radius: 2px; background: var(--c); flex: none; }
+.fd-ev-t { flex: 1; min-width: 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.fd-ev small { color: var(--muted); white-space: nowrap; font-variant-numeric: tabular-nums; }
+
 /* ---------- weather & forecast ---------- */
-.w-weather { display: flex; align-items: center; padding: 0 clamp(8px, 6cqmin, 18px); }
-.w-weather .wx { margin: 0; gap: 3cqw; }
-.w-weather .wx-icon, .w-weather .wx-temp { font-size: min(40cqh, 18cqw); }
-.w-weather .wx-meta { font-size: clamp(10px, 13cqh, 15px); }
+.w-weather { display: flex; flex-direction: column; justify-content: space-between; gap: 4px; padding: 10px 12px; overflow: hidden; }
+.wk-head { display: flex; align-items: center; justify-content: center; gap: 6px; font-size: 13px; font-weight: 600; }
+.wk-head .ico { width: 1.2em; height: 1.2em; }
+.wk-loc { display: flex; align-items: center; gap: 5px; font-size: 12px; color: var(--muted); min-width: 0; }
+.wk-loc .ico { width: 1em; height: 1em; flex: none; }
+.wk-city { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.wk-now { display: flex; align-items: center; gap: 14px; min-height: 0; }
+.wk-icon { font-size: 64px; font-size: clamp(56px, 26cqh, 110px); line-height: 1; display: flex; }
+.wk-icon img, .wk-head img { width: 1em; height: 1em; object-fit: contain; }
+.wk-t { display: flex; flex-direction: column; min-width: 0; line-height: 1.15; }
+.wk-temp { font-weight: 300; font-size: 56px; font-size: clamp(48px, 30cqh, 120px); letter-spacing: -0.02em; font-variant-numeric: tabular-nums; }
+.wk-desc, .wk-range { font-size: 14px; color: var(--muted); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.wk-days { display: flex; gap: 4px; }
+.wk-day { flex: 1; min-width: 0; display: flex; flex-direction: column; align-items: center; gap: 1px; padding: 5px 2px; border-radius: 8px; background: rgba(255, 255, 255, .05); font-size: 12px; font-variant-numeric: tabular-nums; }
+.wk-day small { color: var(--muted); font-size: 11px; }
+.wk-di { font-size: 18px; line-height: 1.2; display: flex; }
+.wk-di img { width: 1em; height: 1em; object-fit: contain; }
+.wk-stats { display: flex; justify-content: space-around; gap: 4px; }
+.wk-stat { display: flex; flex-direction: column; align-items: center; min-width: 0; font-variant-numeric: tabular-nums; }
+.wk-stat b { font-size: 13px; font-weight: 600; white-space: nowrap; }
+.wk-stat small { font-size: 11px; color: var(--muted); white-space: nowrap; }
+@container (max-height: 190px) { .wk-days { display: none; } }
+@container (max-height: 120px) { .wk-stats, .wk-loc { display: none; } }
 .w-forecast { padding: 9px 11px; display: flex; flex-direction: column; gap: 4px; }
 .fc { flex: 1; min-height: 0; display: flex; }
 .fc-i { flex: 1; min-width: 0; display: flex; flex-direction: column; align-items: center; justify-content: space-evenly; font-size: clamp(10px, 8cqh, 14px); }
@@ -1918,7 +1952,7 @@ body[data-theme="white"] .gs-star { color: #8a5a00; }
 .hn-t { font-size: 12.5px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .hn-m { font-size: 10.5px; color: var(--dim); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 /* a column, so the list gets the height that is left and scrolls within it */
-.w-feeds { display: flex; flex-direction: column; }
+.w-feeds { display: flex; flex-direction: column; padding: 14px 28px 4px; gap: 8px; }
 .fd-list { flex: 1; min-height: 0; display: flex; flex-direction: column; gap: 3px; overflow-y: auto; touch-action: pan-x pan-y; scrollbar-width: none; }
 .fd-list::-webkit-scrollbar { display: none; }
 .fd-i { flex: none; height: 30px; min-width: 0; border-left: 2px solid transparent; padding-left: 6px; }
@@ -1941,6 +1975,21 @@ body[data-theme="white"] .gs-star { color: #8a5a00; }
 .chg.up { color: #4ade80; }
 .chg.down { color: #f87171; }
 .fx-sp { width: 100%; height: 22px; }
+.fx-i.cr-i { grid-template-columns: 34px minmax(0, 1fr) 20% auto; gap: 12px; padding: 3px 0; flex: 1; font-size: clamp(14px, 6.5cqh, 26px); }
+.cr-badge { width: 34px; height: 34px; border-radius: 50%; display: grid; place-items: center; background: rgba(255, 255, 255, .1); font-weight: 700; font-size: 15px; color: var(--text); }
+.cr-id { display: flex; flex-direction: column; min-width: 0; line-height: 1.2; }
+.cr-id b { color: var(--text); font-size: 1.5em; font-weight: 700; letter-spacing: -0.01em; }
+.cr-id small { color: var(--muted); font-size: .8em; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.cr-pv { display: flex; flex-direction: column; align-items: flex-end; line-height: 1.2; font-variant-numeric: tabular-nums; }
+.cr-pv b { font-weight: 600; color: var(--text); white-space: nowrap; font-size: 1.5em; }
+@container (max-width: 300px) { .fx-i.cr-i { grid-template-columns: 34px minmax(0, 1fr) auto; } .cr-i .fx-sp { display: none; } }
+.cr-list { justify-content: space-between; overflow: hidden; }
+.cr-list.big .fx-i.cr-i { grid-template-columns: 34px minmax(0, 1fr) minmax(0, max-content); }
+.cr-id b { display: block; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.cr-pv { min-width: 0; }
+.cr-pv b.long { font-size: 1em; }
+.cr-list.big .cr-pv b.long { font-size: 1.05em; }
+.cr-list.big .cr-id b, .cr-list.big .cr-pv b { font-size: 1.3em; }
 @container (max-width: 260px) { .fx-i { grid-template-columns: var(--fx-name, 3.4em) minmax(0, 1fr) auto; } .fx-sp { display: none; } }
 
 /* ---------- image ---------- */
@@ -2011,6 +2060,10 @@ body[data-theme="white"] .gs-star { color: #8a5a00; }
 #night { position: fixed; top: 0; right: 0; bottom: 0; left: 0; z-index: 30; background: #000; display: none; flex-direction: column; align-items: center; justify-content: center; color: #4a3a33; }
 body.night #night { display: flex; }
 /* the night flashlight (Settings › Night mode): a dim icon under the clock, and the layer that is up while it is on */
+/* standby with a wallpaper: the chosen picture (a little darker) and a readable clock instead of a black screen */
+body.night.has-wallpaper #wallpaper { z-index: 29; }
+body.night.has-wallpaper #wallpaper::after { background: rgba(0, 0, 0, .35); }
+body.night.has-wallpaper #night { background: transparent; color: rgba(255, 248, 240, .92); text-shadow: 0 2px 24px rgba(0, 0, 0, .55); }
 #nTorch { margin-top: 6vmin; width: 56px; height: 56px; border-radius: 50%; border: 1px solid #2a211d; background: none; color: inherit; display: flex; align-items: center; justify-content: center; }
 #nTorch[hidden], #torch[hidden] { display: none; }
 #nTorch .ico { width: 24px; height: 24px; }
@@ -2664,3 +2717,41 @@ body.e-ink :is(.w-onair.on .oa-sign, .dc-mic.on) {
 .cb-row:focus-visible { outline: 2px solid var(--accent, #4c8dff); outline-offset: 1px; }
 .cb-text { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: 12.5px; }
 .cb-row small { color: var(--muted); font-size: 10px; white-space: nowrap; }
+
+/* News feeds as photo cards: 3 columns x 2 rows, the picture over the headline (no blur, no permanent animation) */
+.fd-list.cards { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); grid-template-rows: repeat(2, minmax(0, 1fr)); gap: 16px; overflow: hidden; }
+.fd-c { display: flex; flex-direction: column; min-height: 0; min-width: 0; border-radius: 18px; overflow: hidden; background: rgba(255, 255, 255, .06); }
+.fd-c:active { background: rgba(255, 255, 255, .1); }
+.fd-ph { flex: 1 1 0; min-height: 0; background: rgba(255, 255, 255, .05) center / cover no-repeat; }
+.fd-ct { flex: none; padding: 8px 14px 10px; }
+.fd-c .fd-t { white-space: normal; display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; line-height: 1.25; font-weight: 600; font-size: .82em; overflow: hidden; }
+.fd-c .fd-m { margin-top: 4px; }
+
+/* AI sessions summary (aihero): blue hero, one segment per session, deep-blue "waiting" card */
+.w-aihero { display: flex; gap: 16px; padding: 0 !important; background: none !important; border: 0 !important; box-shadow: none !important; }
+.ah-card { position: relative; flex: 1 1 0; min-width: 0; border-radius: 26px; padding: 10px 24px 20px; display: flex; flex-direction: column; justify-content: space-between; overflow: hidden; background: rgba(255, 255, 255, .07); border: 1px solid rgba(255, 255, 255, .08); }
+.ah-hero { flex: 2.3 1 0; }
+.ah-wait.hot { border-color: rgba(251, 191, 36, .55); }
+.ah-wait.hot .ah-n { color: #fbbf24; }
+.ah-k { font-size: 14px; opacity: .85; font-weight: 600; }
+.ah-n { font-weight: 300; line-height: 1; font-size: 40px; font-variant-numeric: tabular-nums; }
+.ah-n b { font-weight: 300; }
+.ah-n small { font-size: .38em; opacity: .7; }
+.ah-ticks { flex: none; display: flex; gap: 4px; height: 14px; align-items: stretch; }
+.ah-ticks i { flex: 1; border-radius: 3px; background: rgba(255, 255, 255, .1); }
+.ah-ticks i.on { background: #6cc4ff; }
+.ah-segs { flex: none; display: flex; gap: 6px; height: 8px; }
+.ah-segs i { flex: 1; border-radius: 4px; background: rgba(255, 255, 255, .1); }
+.ah-segs i.busy, .ah-segs i.shell { background: #6cc4ff; }
+.ah-segs i.waiting { background: #fbbf24; }
+.ah-segs i.idle { background: rgba(255, 255, 255, .16); }
+
+/* the sessions list, as in the dashboard's wallet table: roomy rows, a status pill on the right */
+.w-sessions .s-list { grid-template-columns: 1fr; grid-auto-rows: auto; gap: 10px; }
+.w-sessions .sess { height: auto; min-height: 66px; padding: 8px 20px; border-radius: 20px; background: rgba(255, 255, 255, .06); gap: 14px; }
+.w-sessions .sess .nm { font-size: 20px; font-weight: 500; }
+.w-sessions .sess-meta { font-size: 14px; }
+.w-sessions .sess .tl { font-size: 20px; width: 26px; flex-basis: 26px; }
+.w-sessions .sess .ds { font-size: 16px; padding: 5px 14px; border-radius: 999px; background: rgba(255, 255, 255, .08); }
+.w-sessions .sess.busy .ds { background: rgba(245, 158, 11, .2); }
+.w-sessions .sess.waiting .ds { background: rgba(239, 68, 68, .22); }

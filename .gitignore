@@ -56,3 +56,6 @@ tools/ui-tests/test-results/
 
 *.log
 *.txt
+# The Fluent theme's page-bar logos (Edge, Xbox, Copilot...) are Microsoft trademarks: kept out of the repository.
+# A page whose logo file is missing shows its emoji instead (see android/app/src/main/assets/www/wx/README.md).
+android/app/src/main/assets/www/wx/win-*.png

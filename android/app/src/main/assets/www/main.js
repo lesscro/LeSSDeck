@@ -1,4 +1,4 @@
-// PhoneBox desk panel: core, pages, navigation and data from the agent. The widgets live in widgets/*.js;
+// LeSSDeck desk panel: core, pages, navigation and data from the agent. The widgets live in widgets/*.js;
 // they import what they need from here, so this module must not run code that needs them while it loads
 // (the start section at the end runs after every module has loaded).
 import { designGrid, gridForViewport, hasUprightLayout, landscapePlace, placeWidget, portraitLayout, uprightPlace, UPRIGHT_COLS, UPRIGHT_ROWS, widgetsOnGrid } from './grid.js';
@@ -30,9 +30,9 @@ import './widgets/bambu.js';
 import './widgets/octoprint.js';
 import './widgets/phoneapps.js';
 
-// PhoneBox desk panel. Pages are grids of widgets, designed in the agent's settings page.
+// LeSSDeck desk panel. Pages are grids of widgets, designed in the agent's settings page.
 // A phone is 12 × 6. A tablet keeps the 12 columns and adds rows, so the page holds more widgets.
-// The panel talks to the PhoneBox agent through "/agent/*", which the Android shell proxies over USB
+// The panel talks to the LeSSDeck agent through "/agent/*", which the Android shell proxies over USB
 // (adb reverse) or Wi-Fi to the computer.
 
 export const API = '/agent/api';
@@ -226,7 +226,7 @@ export const chime = (volume, tone = false) => {
     const name = tone === true ? 'rising' : tone === false ? 'beeps' : tone;
     const play = (lead) => {
       try {
-        const length = PhoneBoxTones.play(ctx, name, volume, lead);
+        const length = LeSSDeckTones.play(ctx, name, volume, lead);
         clearTimeout(chimeIdle);
         chimeIdle = setTimeout(() => {
           try { if (ctx.state === 'running' && ctx.suspend) { const r = ctx.suspend(); if (r && r.catch) r.catch(() => {}); } } catch (_) {}
@@ -252,7 +252,7 @@ export const chime = (volume, tone = false) => {
   } catch (_) {}
 };
 /** The tone chosen in Settings › Display for a sound ('finish', 'approval' or 'notify'), or the one it always had (#1210). */
-export const soundTone = (sound) => PhoneBoxTones.pick(cfg.display?.[sound + 'Tone'], sound);
+export const soundTone = (sound) => LeSSDeckTones.pick(cfg.display?.[sound + 'Tone'], sound);
 export const transport = () => { try { return bridge ? bridge.transport() : ''; } catch (_) { return ''; } };
 
 /** h('div', 'cls', child, 'text', [more]) */
@@ -285,6 +285,7 @@ export function en(text) {
    granted, provided that the above copyright notice and this permission notice appear in all copies. */
 const ICONS = {
   x: 'M18 6 6 18M6 6l12 12',
+  pin: 'M20 10c0 6-8 12-8 12s-8-6-8-12a8 8 0 0 1 16 0z|M12 13a3 3 0 1 0 0-6 3 3 0 0 0 0 6z',
   hourglass: 'M5 22h14M5 2h14M17 22v-4.172a2 2 0 0 0-.586-1.414L12 12l-4.414 4.414A2 2 0 0 0 7 17.828V22M7 2v4.172a2 2 0 0 0 .586 1.414L12 12l4.414-4.414A2 2 0 0 0 17 6.172V2',
   wifi: 'M12 20h.01M2 8.82a15 15 0 0 1 20 0M5 12.859a10 10 0 0 1 14 0M8.5 16.429a5 5 0 0 1 7 0',
   wifiOff: 'M8.5 16.5a5 5 0 0 1 7 0M2 8.82a15 15 0 0 1 4.17-2.65M10.66 5c4.01-.36 8.14.9 11.34 3.76M16.85 11.25a10 10 0 0 1 2.22 1.68M5 13a10 10 0 0 1 5.24-2.76M12 20h.01M2 2l20 20',
@@ -667,17 +668,23 @@ export function chart(canvas, series, opts = {}) {
   const [g, w, hh, dpr] = sizeCanvas(canvas);
   g.clearRect(0, 0, w, hh);
   const white = document.body.dataset.theme === 'white';
-  if (opts.grid) {
+  // Fluent: the file-copy graph of Windows: a tinted panel, a sharp area that fades down, a bar along the bottom up to
+  // the live point, and a ringed dot with its value
+  const fl = !white && opts.grid && document.documentElement.dataset.theme === 'fluent' && series.length > 0;
+  if (fl) {
+    g.fillStyle = series[0].color + '22';
+    g.fillRect(0, 0, w, hh);
+  } else if (opts.grid) {
     g.strokeStyle = white ? '#bcbcbc' : 'rgba(255,255,255,0.06)';
     g.lineWidth = 1;
     for (let i = 1; i < 4; i++) { const y = Math.round((hh * i) / 4) + 0.5; g.beginPath(); g.moveTo(0, y); g.lineTo(w, y); g.stroke(); }
   }
-  const top = 4 * dpr, step = w / (HIST - 1);
+  const padR = fl ? 16 * dpr : 0, top = (fl ? 38 : 4) * dpr, step = (w - padR) / (HIST - 1);
   const rendered = (white ? series.map((s, i) => ({ ...s, dash: whiteChartDash(i) })) : series)
     .filter(s => s.data.length >= 2);
   const trace = ({ data, max = 1 }) => {
     max = max || 1;
-    const x0 = w - (data.length - 1) * step;
+    const x0 = w - padR - (data.length - 1) * step;
     const y = v => hh - (Math.min(v, max) / max) * (hh - top);
     g.beginPath();
     g.moveTo(x0, y(data[0]));
@@ -687,17 +694,17 @@ export function chart(canvas, series, opts = {}) {
   // Draw all shading first so a higher series cannot paint over a different series' line.
   for (const s of rendered) {
     const x0 = trace(s);
-    g.lineTo(w, hh);
+    g.lineTo(w - padR, hh);
     g.lineTo(x0, hh);
     g.closePath();
     const grad = g.createLinearGradient(0, 0, 0, hh);
-    grad.addColorStop(0, s.color + (white ? '18' : '55'));
-    grad.addColorStop(1, s.color + '00');
+    grad.addColorStop(0, s.color + (white ? '18' : fl ? 'e0' : '55'));
+    grad.addColorStop(1, s.color + (fl ? '26' : '00'));
     g.fillStyle = grad;
     g.fill();
   }
-  g.lineWidth = 1.6 * dpr;
-  g.lineJoin = 'round';
+  g.lineWidth = (fl ? 1.2 : 1.6) * dpr;
+  g.lineJoin = fl ? 'miter' : 'round';
   for (const s of rendered) {
     trace(s);
     g.strokeStyle = s.color;
@@ -705,6 +712,19 @@ export function chart(canvas, series, opts = {}) {
     g.stroke();
   }
   if (white) g.setLineDash([]);
+  if (fl && rendered.length) {
+    const s = rendered[0], max = s.max || 1, x = w - padR, x0 = x - (s.data.length - 1) * step;
+    const y = hh - (Math.min(s.data[s.data.length - 1], max) / max) * (hh - top);
+    g.fillStyle = s.color;
+    g.fillRect(x0, hh - 3 * dpr, x - x0, 3 * dpr);
+    g.beginPath(); g.arc(x, y, 7 * dpr, 0, 2 * Math.PI); g.fillStyle = '#fff'; g.fill();
+    g.beginPath(); g.arc(x, y, 4.5 * dpr, 0, 2 * Math.PI); g.fillStyle = s.color; g.fill();
+    if (opts.label) {
+      g.font = `${15 * dpr}px "Segoe UI Variable", "Segoe UI", Roboto, sans-serif`;
+      g.fillStyle = '#fff'; g.textAlign = 'right'; g.textBaseline = 'bottom';
+      g.fillText(opts.label, x - 6 * dpr, Math.max(y - 12 * dpr, 20 * dpr));
+    }
+  }
 }
 
 export function ringSvg(pct, elapsed) {
@@ -827,20 +847,67 @@ export const WX = {
   95: ['wx.thunderstorm', '⛈️'], 96: ['wx.thunderstormHail', '⛈️'], 99: ['wx.severeHail', '⛈️'],
 };
 export const wxIcon = (code, day = 1) => { const x = WX[code] || [null, '🌡️']; return day === 0 && x[2] ? x[2] : x[1]; };
+// Fluent Emoji 3D (Microsoft, MIT, licence in wx/) for the weather card; an emoji without a picture falls back to emo()
+const WX_IMG = { '☀️': 'sun', '🌙': 'moon', '🌤️': 'mostly', '⛅': 'partly', '☁️': 'cloud', '🌫️': 'fog', '🌦️': 'showers', '🌧️': 'rain', '🌨️': 'snow', '❄️': 'flake', '⛈️': 'storm' };
+export function wxImg(e) {
+  const n = WX_IMG[e];
+  if (!n) return emo(e);
+  const i = document.createElement('img');
+  i.src = 'wx/' + n + '.png';
+  i.alt = '';
+  i.decoding = 'async';
+  return i;
+}
+// The page bar's icons are the Windows 11 app icons themselves, taken from this PC's Start menu (wx/win-*.png): the
+// folder, the gear, the Terminal... of the Windows 12 concept's taskbar. A page icon with no picture here keeps the
+// panel's own icon.
+const PAGE_ICON = { '🏠': 'win-start', '✳': 'win-copilot', '🤖': 'win-terminal', '📊': 'win-taskmgr', '⚙': 'win-settings', '🎛': 'win-control', '🎵': 'win-media', '⛅': 'win-weather', '⏰': 'win-clock', '🕒': 'win-clock', '🖥': 'win-security', '📷': 'win-camera', '📹': 'win-camera', '🎬': 'win-photos', '🛒': 'win-store', '🌐': 'win-edge', '💻': 'win-terminal', '📝': 'win-notepad', '🎮': 'win-xbox', '🧮': 'win-calc', '👤': 'p-person' };
+export function fluentPageIcon(emoji) {
+  const n = PAGE_ICON[String(emoji).trim().replace(/️/g, '')];
+  if (!n) return null;
+  const img = document.createElement('img');
+  img.className = 'fl-ic';
+  img.src = 'wx/' + (n.includes('.') ? n : n + '.png');
+  img.alt = '';
+  img.onerror = () => img.replaceWith(document.createTextNode(String(emoji))); // the logo files are not in the repository (see wx/README.md)
+  img.decoding = 'async';
+  return img;
+}
 /** The condition in the panel's language, or an em dash for a code Open-Meteo does not list. */
 export const wxText = (code) => { const x = WX[code]; return x ? t(x[0]) : '—'; };
 /** A temperature from Open-Meteo (always °C) rounded in the configured unit; the raw forecast stays in °C. */
 export const wxDeg = (c) => Math.round(cfg.weather?.unit === 'fahrenheit' ? c * 9 / 5 + 32 : c);
 
+// A weather widget set to "This computer's location" (option auto) puts the forecast where the PC is: the agent's feed proxy
+// asks ipwho.is, so the place comes from the PC's own address, not the phone's. Kept 3 hours; the chosen city stays the fallback.
+export const wxAuto = () => (cfg.pages || []).some((p) => p.enabled !== false && (p.widgets || []).some((w) => w.type === 'weather' && w.options?.auto === true));
+let geo = store.get('geo', null);
+export const wxPlace = () => {
+  const base = cfg.weather || DEFAULT_CFG.weather;
+  return wxAuto() && geo ? { ...base, lat: geo.lat, lon: geo.lon, city: geo.city } : base;
+};
+async function loadGeo() {
+  if (geo && Date.now() - geo.at < 3 * 3600_000) return;
+  try {
+    const r = await fetch(`${API}/proxy?url=${encodeURIComponent('https://ipwho.is/')}`, { headers: PANEL_HEADERS });
+    const d = r.ok ? await r.json() : null;
+    if (d?.success && Number.isFinite(d.latitude) && Number.isFinite(d.longitude)) {
+      geo = { at: Date.now(), lat: d.latitude, lon: d.longitude, city: d.city || d.country || '' };
+      store.set('geo', geo);
+    }
+  } catch (_) { /* the chosen city stays */ }
+}
+
 let weatherRetry = 0;
 let weatherFor = ''; // the location the forecast in D.weather belongs to
 let unitShown = ''; // the unit the widgets last drew: a settings change redraws the cached forecast, no new request
 // the model is part of the key: another model is another forecast, fetched now rather than in up to 14 minutes
-const weatherKey = () => { const { lat, lon } = cfg.weather || DEFAULT_CFG.weather; const model = wxModel(); return `v3:${lat},${lon}${model ? ':' + model : ''}`; };
+const weatherKey = () => { const { lat, lon } = wxPlace(); const model = wxModel(); return `v3:${lat},${lon}${model ? ':' + model : ''}`; };
 // the agent passes only known model names; this guard keeps a hand-edited cached config out of the URL as well
 const wxModel = () => (/^[a-z0-9_]{1,40}$/.test(cfg.weather?.model || '') ? cfg.weather.model : '');
 export async function loadWeather(force = false) {
-  const { lat, lon, unit } = cfg.weather || DEFAULT_CFG.weather;
+  if (wxAuto()) await loadGeo();
+  const { lat, lon, unit } = wxPlace();
   const key = weatherKey();
   const cached = store.get('wx', null);
   // a new place starts from its own cache or from "Loading…", never from the previous place's forecast
@@ -855,7 +922,7 @@ export async function loadWeather(force = false) {
   if (!(anyNeeds('weather') || aodWeatherWanted()) || (!PREVIEW && cfgVersion === null && !store.get('cfg', null))) return;
   try {
     const url = `https://api.open-meteo.com/v1/forecast?latitude=${lat}&longitude=${lon}` +
-      '&current=temperature_2m,apparent_temperature,relative_humidity_2m,weather_code,is_day' +
+      '&current=temperature_2m,apparent_temperature,relative_humidity_2m,wind_speed_10m,weather_code,is_day' +
       '&hourly=temperature_2m,weather_code,precipitation_probability,is_day' +
       '&daily=weather_code,temperature_2m_max,temperature_2m_min,precipitation_probability_max,sunrise,sunset,daylight_duration,uv_index_max' +
       '&timezone=auto&forecast_days=7' + (wxModel() ? '&models=' + wxModel() : '');
@@ -898,7 +965,7 @@ export function wxLines({ humidity = false } = {}) {
   return {
     icon: wxIcon(c.weather_code, c.is_day),
     temp: wxDeg(c.temperature_2m) + '°',
-    desc: `${desc} · ${cfg.weather?.city || ''}`,
+    desc: `${desc} · ${wxPlace().city || ''}`,
     range: (hi != null ? isolate(`↑${hi}° ↓${lo}°`) + ' · ' : '') + feelsLike + wet,
   };
 }
@@ -1240,16 +1307,16 @@ export const mediaHtml = () => `
   </div>
   <div class="m-progress"><div class="bar" role="slider" tabindex="0" aria-label="Position" aria-valuemin="0"><div class="fill"></div><div class="scrub-tip" aria-hidden="true">0:00</div></div><div class="times"><span class="m-pos">0:00</span><span class="m-dur">0:00</span></div></div>
   <div class="m-controls">
-    <button class="ic" data-media="prev" aria-label="Previous"><svg viewBox="0 0 24 24"><path d="M6 5h2v14H6zM20 5v14L9.5 12z"/></svg></button>
+    <button class="ic" data-media="prev" aria-label="Previous"><svg viewBox="0 0 24 24"><path d="M3 3.75C3 3.33579 3.33579 3 3.75 3C4.16421 3 4.5 3.33579 4.5 3.75V20.25C4.5 20.6642 4.16421 21 3.75 21C3.33579 21 3 20.6642 3 20.25V3.75ZM20.9999 4.753C20.9999 3.34519 19.4221 2.51363 18.2608 3.30937L7.76231 10.5028C6.75214 11.1949 6.74694 12.6839 7.75226 13.3831L18.2507 20.6847C19.4111 21.4917 20.9999 20.6613 20.9999 19.248V4.753Z"/></svg></button>
     <button class="ic play" data-media="playpause" aria-label="Play/Pause">
-      <svg class="i-play" viewBox="0 0 24 24"><path d="M8 5v14l11-7z"/></svg>
-      <svg class="i-pause" viewBox="0 0 24 24"><path d="M7 5h4v14H7zM13 5h4v14h-4z"/></svg>
+      <svg class="i-play" viewBox="0 0 24 24"><path d="M5 5.27368C5 3.56682 6.82609 2.48151 8.32538 3.2973L20.687 10.0235C22.2531 10.8756 22.2531 13.124 20.687 13.9762L8.32538 20.7024C6.82609 21.5181 5 20.4328 5 18.726V5.27368Z"/></svg>
+      <svg class="i-pause" viewBox="0 0 24 24"><path d="M5.74609 3C4.7796 3 3.99609 3.7835 3.99609 4.75V19.25C3.99609 20.2165 4.7796 21 5.74609 21H9.24609C10.2126 21 10.9961 20.2165 10.9961 19.25V4.75C10.9961 3.7835 10.2126 3 9.24609 3H5.74609ZM14.7461 3C13.7796 3 12.9961 3.7835 12.9961 4.75V19.25C12.9961 20.2165 13.7796 21 14.7461 21H18.2461C19.2126 21 19.9961 20.2165 19.9961 19.25V4.75C19.9961 3.7835 19.2126 3 18.2461 3H14.7461Z"/></svg>
     </button>
-    <button class="ic" data-media="next" aria-label="Next"><svg viewBox="0 0 24 24"><path d="M16 5h2v14h-2zM4 5v14l10.5-7z"/></svg></button>
+    <button class="ic" data-media="next" aria-label="Next"><svg viewBox="0 0 24 24"><path d="M3.0001 4.753C3.0001 3.34519 4.57791 2.51363 5.73926 3.30937L16.2377 10.5028C17.2479 11.1949 17.2531 12.6839 16.2478 13.3831L5.7493 20.6847C4.58897 21.4917 3.0001 20.6613 3.0001 19.248V4.753ZM21 3.75C21 3.33579 20.6642 3 20.25 3C19.8358 3 19.5 3.33579 19.5 3.75V20.25C19.5 20.6642 19.8358 21 20.25 21C20.6642 21 21 20.6642 21 20.25V3.75Z"/></svg></button>
     <div class="vol">
       <button class="ic sm mute" aria-label="Mute">
-        <svg class="i-vol" viewBox="0 0 24 24"><path d="M4 9v6h4l5 4V5L8 9zm11.5 3a4.5 4.5 0 0 0-2.5-4v8a4.5 4.5 0 0 0 2.5-4z"/></svg>
-        <svg class="i-mute" viewBox="0 0 24 24"><path d="M4 9v6h4l5 4V5L8 9zm12.6 3 2.2-2.2-1.4-1.4-2.2 2.2-2.2-2.2-1.4 1.4 2.2 2.2-2.2 2.2 1.4 1.4 2.2-2.2 2.2 2.2 1.4-1.4z"/></svg>
+        <svg class="i-vol" viewBox="0 0 24 24"><path d="M15 4.25049V19.7461C15 20.8247 13.7255 21.397 12.9194 20.6802L8.42793 16.6865C8.29063 16.5644 8.11329 16.497 7.92956 16.497H4.25C3.00736 16.497 2 15.4896 2 14.247V9.74907C2 8.50643 3.00736 7.49907 4.25 7.49907H7.92961C8.11333 7.49907 8.29065 7.43165 8.42794 7.30958L12.9195 3.31631C13.7255 2.59964 15 3.17187 15 4.25049ZM18.9916 5.89782C19.3244 5.65128 19.7941 5.72126 20.0407 6.05411C21.2717 7.71619 22 9.77439 22 12.0005C22 14.2266 21.2717 16.2848 20.0407 17.9469C19.7941 18.2798 19.3244 18.3497 18.9916 18.1032C18.6587 17.8567 18.5888 17.387 18.8353 17.0541C19.8815 15.6416 20.5 13.8943 20.5 12.0005C20.5 10.1067 19.8815 8.35945 18.8353 6.9469C18.5888 6.61404 18.6587 6.14435 18.9916 5.89782ZM17.143 8.36982C17.5072 8.17262 17.9624 8.30806 18.1596 8.67233C18.6958 9.66294 19 10.7973 19 12.0005C19 13.2037 18.6958 14.338 18.1596 15.3287C17.9624 15.6929 17.5072 15.8284 17.143 15.6312C16.7787 15.434 16.6432 14.9788 16.8404 14.6146C17.2609 13.8378 17.5 12.9482 17.5 12.0005C17.5 11.0528 17.2609 10.1632 16.8404 9.38642C16.6432 9.02216 16.7787 8.56701 17.143 8.36982Z"/></svg>
+        <svg class="i-mute" viewBox="0 0 24 24"><path d="M15 4.25049C15 3.17187 13.7255 2.59964 12.9195 3.31631L8.42794 7.30958C8.29065 7.43165 8.11333 7.49907 7.92961 7.49907H4.25C3.00736 7.49907 2 8.50643 2 9.74907V14.247C2 15.4896 3.00736 16.497 4.25 16.497H7.92956C8.11329 16.497 8.29063 16.5644 8.42793 16.6865L12.9194 20.6802C13.7255 21.397 15 20.8247 15 19.7461V4.25049ZM16.2197 9.22016C16.5126 8.92727 16.9874 8.92727 17.2803 9.22016L19 10.9398L20.7197 9.22016C21.0126 8.92727 21.4874 8.92727 21.7803 9.22016C22.0732 9.51305 22.0732 9.98793 21.7803 10.2808L20.0607 12.0005L21.7803 13.7202C22.0732 14.0131 22.0732 14.4879 21.7803 14.7808C21.4874 15.0737 21.0126 15.0737 20.7197 14.7808L19 13.0611L17.2803 14.7808C16.9874 15.0737 16.5126 15.0737 16.2197 14.7808C15.9268 14.4879 15.9268 14.0131 16.2197 13.7202L17.9393 12.0005L16.2197 10.2808C15.9268 9.98793 15.9268 9.51305 16.2197 9.22016Z"/></svg>
       </button>
       <span class="vol-slide"><input type="range" class="volr" min="0" max="100" step="1" value="50"><span class="vol-guard" aria-hidden="true"></span></span><span class="vol-val">--</span>
     </div>
@@ -2402,7 +2469,7 @@ export function buildDots() {
   });
   // each dot is a finger-sized button that goes to its page; the dot itself stays the small <i> inside
   const dot = (p, i) => {
-    const b = h('button', 'dot', h('i'), p.icon ? h('span', 'dot-ic', rich(p.icon)) : null, h('span', 'dot-nm', p.title || `${i + 1}`));
+    const b = h('button', 'dot', h('i'), p.icon ? h('span', 'dot-ic', fluentPageIcon(p.icon) || rich(p.icon)) : null, h('span', 'dot-nm', p.title || `${i + 1}`));
     b.type = 'button';
     b.dataset.i = i;
     b.setAttribute('aria-label', `${i + 1} · ${`${p.icon || ''} ${p.title || ''}`.trim()}`);
@@ -2834,6 +2901,7 @@ export function onScroll() {
   rotAt = Date.now(); // a reached page, however it was reached, restarts the rotation interval
   if (prev >= 0 && pagePaused) setPagePaused(false, { feedback: false, resume: false });
   updateDots();
+  renderTaskbarInfo();
   flashTitle();
   setActive();
   if (sheet) closeSheet();
@@ -3420,6 +3488,22 @@ function renderAodWeather() {
   if (l) el.replaceChildren(h('span', 'nwx-icon', emo(l.icon)), h('span', 'nwx-temp', l.temp), h('span', 'nwx-desc', l.desc));
 }
 
+// Fluent taskbar: off the home page the weather sits at the bar's left and the time and date at its right
+let tbKey = '';
+function renderTaskbarInfo(now = new Date()) {
+  const on = document.documentElement.dataset.theme === 'fluent' && document.body.classList.contains('pagebar-docked')
+    && curPage >= 0 && curPage !== homeIndex();
+  document.body.classList.toggle('tb-info', on);
+  if (!on) { tbKey = ''; return; }
+  const l = wxLines();
+  const time = fmtHM(now), date = now.toLocaleDateString(LOCALE, { day: '2-digit', month: '2-digit', year: 'numeric' });
+  const key = [time, date, l?.icon, l?.temp, l?.desc].join('|');
+  if (key === tbKey) return;
+  tbKey = key;
+  $('tbWx').replaceChildren(...(l ? [h('span', 'tb-ic', wxImg(l.icon)), h('span', 'tb-t', h('b', null, l.temp), h('small', null, String(l.desc).split(' · ')[0]))] : []));
+  $('tbClock').replaceChildren(h('b', null, time), h('small', null, date));
+}
+
 function renderAodBtn() {
   const b = $('ovAod');
   if (!b) return;
@@ -3602,6 +3686,7 @@ export function tick() {
   showNightClock(now);
   $('nDate').textContent = now.toLocaleDateString(LOCALE, { weekday: 'long', day: 'numeric', month: 'long' });
   if (aodOn && nightOn) renderAodWeather();
+  renderTaskbarInfo(now);
   const nowMs = now.getTime();
   const touching = isTouching(nowMs);
   if (touching) { lastTouch = lastUserTouch = nowMs; extendWake(nowMs); }

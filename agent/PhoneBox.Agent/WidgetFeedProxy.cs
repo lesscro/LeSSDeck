@@ -17,6 +17,7 @@ public static class WidgetFeedProxy
         "hacker-news.firebaseio.com",
         "api.frankfurter.dev",
         "api.coingecko.com",
+        "ipwho.is",
     };
 
     private static readonly HttpClient SharedClient = CreateHttpClient();
@@ -131,6 +132,8 @@ public static class WidgetFeedProxy
         try
         {
             using var req = new HttpRequestMessage(HttpMethod.Get, target);
+            // CoinGecko answers 403 to a request without a User-Agent; a plain product name says nothing about the user
+            req.Headers.UserAgent.ParseAdd("PhoneBox");
             using var res = await (client ?? SharedClient).SendAsync(req, HttpCompletionOption.ResponseHeadersRead, cts.Token);
             var code = (int)res.StatusCode;
             if (code is >= 300 and < 400)

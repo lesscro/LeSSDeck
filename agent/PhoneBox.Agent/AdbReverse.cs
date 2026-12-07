@@ -689,6 +689,40 @@ public sealed class AdbReverse(ConfigStore cfg, ILogger<AdbReverse> log, AgentEn
         log.LogInformation("{Device}: stay_on_while_plugged_in restored", d);
     }
 
+    private long _wifiTriedAt;
+
+    /// <summary>
+    /// "Phone to use" names a network serial (host:port) that adb does not list: connects it again every 20 s. A phone that
+    /// rebooted has its adb on USB only, so when it is attached by cable and its Wi-Fi address is the wanted host, its TCP
+    /// port is opened first (adb tcpip). Never throws: a phone out of reach just stays unlisted until the next try.
+    /// </summary>
+    private async Task KeepWifiAsync(string adb, string[] attached, string? want, CancellationToken ct)
+    {
+        if (string.IsNullOrEmpty(want) || !AgentConfig.IsNetworkSerial(want) || attached.Contains(want)) return;
+        var now = Environment.TickCount64;
+        if (now - _wifiTriedAt < 20_000) return;
+        _wifiTriedAt = now;
+        var colon = want.LastIndexOf(':');
+        if (colon <= 0 || !int.TryParse(want[(colon + 1)..], out var port) || port is < 1024 or > 65535) return;
+        var host = want[..colon];
+        try
+        {
+            foreach (var usb in attached.Where(d => !AgentConfig.IsNetworkSerial(d)))
+            {
+                var addr = await Adb(adb, ["-s", usb, "shell", "ip -f inet addr show wlan0"], ct, anyExit: true);
+                if (!addr.Contains("inet " + host + "/", StringComparison.Ordinal)) continue;
+                await Adb(adb, ["-s", usb, "tcpip", port.ToString()], ct, anyExit: true);
+                await Task.Delay(1500, ct);
+                break;
+            }
+            await Adb(adb, ["connect", want], ct, anyExit: true);
+        }
+        catch (Exception ex) when (ex is not OperationCanceledException)
+        {
+            log.LogDebug("Wi-Fi ADB: could not reconnect {Serial}: {Msg}", want, ex.Message);
+        }
+    }
+
     private async Task Ensure(CancellationToken ct)
     {
         var adb = FindAdb(cfg.Get().AdbPath);
@@ -720,6 +754,7 @@ public sealed class AdbReverse(ConfigStore cfg, ILogger<AdbReverse> log, AgentEn
         foreach (var gone in _setHere.Keys.Except(devices).ToList()) _setHere.Remove(gone); // unplugged: adb dropped its rule
         var settings = cfg.Get();
         var serial = settings.DeviceSerial;
+        await KeepWifiAsync(adb, devices, serial, ct);
         var ignored = devices.Where(d => settings.IgnoredDeviceSerials.Contains(d, StringComparer.Ordinal)
             && (_setHere.ContainsKey(d) || _reverseSet.Contains(d) || _pending.Contains(d))).ToArray();
         devices = devices.Where(settings.UsesUsbDevice).ToArray();
@@ -816,7 +851,7 @@ public sealed class AdbReverse(ConfigStore cfg, ILogger<AdbReverse> log, AgentEn
             // is the app there at all? (the agent may have been installed on its own, with winget or Scoop)
             var installed = (await Adb(adb, ["-s", d, "shell", "pm", "path", "net.oxog.phonebox.deskpanel"], ct, anyExit: true)).Contains("package:");
             _missingApp = installed ? _missingApp.Where(x => x != d).ToArray() : _missingApp.Union([d]).ToArray();
-            if (!installed) { Report($"{d}: the PhoneBox app is not installed (Settings › General › Install the phone app)"); continue; }
+            if (!installed) { Report($"{d}: the LeSSDeck app is not installed (Settings › General › Install the phone app)"); continue; }
             if (!keyed) await ReadKeyAsync(adb, d, ct);
             if (ruled) { await LightIfNew(d, adb, "phone reconnected", ct); continue; }
             // the phone had a rule already: this agent restarted (its USB port changed), the phone was not plugged in now
@@ -860,7 +895,7 @@ public sealed class AdbReverse(ConfigStore cfg, ILogger<AdbReverse> log, AgentEn
                 var r = await Adb(adb, ["-s", d, "shell", "cmd", "package", "set-home-activity", HomeAlias], ct, anyExit: true);
                 if (!r.Contains("Success")) continue; // the app has not enabled its home entry yet; try again shortly
                 _homeSet.Add(d);
-                log.LogInformation("{Device}: PhoneBox is now the home app", d);
+                log.LogInformation("{Device}: LeSSDeck is now the home app", d);
             }
         }
         else _homeSet.Clear();
@@ -946,7 +981,7 @@ public sealed class AdbReverse(ConfigStore cfg, ILogger<AdbReverse> log, AgentEn
         }
         usb.Forget(d);
         if (!_oldApp.Add(d)) return;
-        log.LogWarning("{Device}: the PhoneBox app on the phone is too old for this agent's USB connection; update it from the settings page", d);
+        log.LogWarning("{Device}: the LeSSDeck app on the phone is too old for this agent's USB connection; update it from the settings page", d);
         // it can't report its version over USB any more, so the update check takes it from here
         if (UsbLink.ParseVersionName(dump) is { } version) UpdateService.AppVersion ??= version;
     }

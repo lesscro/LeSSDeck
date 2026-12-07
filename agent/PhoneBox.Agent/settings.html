@@ -2,8 +2,9 @@
 <html lang="en">
 <head>
 <meta charset="utf-8">
+<meta name="color-scheme" content="only light">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>PhoneBox Settings</title>
+<title>LeSSDeck Settings</title>
 <link rel="icon" href="/favicon.ico">
 <style>
 :root {
@@ -12,10 +13,7 @@
   --shadow: 0 1px 2px rgba(0,0,0,.05), 0 4px 16px rgba(0,0,0,.04);
   color-scheme: light;
 }
-@media (prefers-color-scheme: dark) {
-  :root { --bg: #0c0e12; --panel: #14171d; --panel-2: #1a1e25; --line: #262b34; --text: #e8ecf1; --muted: #8a94a3;
-    --accent: #2dd4bf; --accent-ink: #062b26; --shadow: none; color-scheme: dark; }
-}
+
 * { box-sizing: border-box; }
 body { margin: 0; background: var(--bg); color: var(--text); font: 14px/1.45 "Segoe UI", system-ui, sans-serif; }
 button, input, select, textarea { font: inherit; color: inherit; }
@@ -546,9 +544,317 @@ body.solo #general > h2, body.solo #general > .lead { display: none; }
   .grid2 { grid-template-columns: 1fr; }
   .deck { --cols: 3 !important; }
 }
+
+/* ================================================================ Scarlet x Fluent
+   Rebuild of the "Scarlet" dashboard to its technical sheet: flat 232px sidebar, canvas #F6F8FB, 16px cards, pill
+   controls, black primary actions, blue hero. Dark = the panel's Fluent theme. Same ids and data-i18n as before. */
+:root {
+  --bg-canvas: #F6F8FB; --bg-sidebar: #FBFBFD; --bg-card-surface: #FFFFFF; --bg-subtle-fill: #F1F4F9; --bg-hover-surface: #F3F5F8;
+  --gradient-hero-budget: linear-gradient(125deg, #1652F0 0%, #2B7FFF 58%, #7CC4FA 100%);
+  --gradient-pending-card: linear-gradient(145deg, #5BA4FC 0%, #246BFD 65%, #1A56DB 100%);
+  --gradient-approval-glow: radial-gradient(circle at 85% 15%, rgba(59,130,246,.14) 0%, rgba(255,255,255,0) 65%);
+  --text-primary: #0F172A; --text-secondary: #475569; --text-muted: #94A3B8; --text-inverse: #FFF; --text-inverse-muted: rgba(255,255,255,.78);
+  --action-primary-bg: #111318; --action-primary-hover: #262A34; --action-primary-ink: #fff; --action-secondary-bg: #FFF; --action-secondary-border: #E2E8F0;
+  --border-card: #EAEEF5; --border-divider: #F1F5F9;
+  --ok-bg: #ECFDF5; --ok-text: #059669; --ok-dot: #10B981; --warn-bg: #FFFBEB; --warn-text: #D97706; --warn-dot: #F59E0B;
+  --bar-off: #E2E8F0; --bar-on: #1D63ED; --tip: #111318; --halo: rgba(29,99,237,.08);
+  --shadow-card: 0 1px 2px rgba(15,23,42,.03), 0 4px 12px rgba(15,23,42,.02);
+  --shadow-tip: 0 8px 16px -4px rgba(15,23,42,.22);
+  /* the names the rest of this page already uses */
+  --bg: var(--bg-canvas); --panel: var(--bg-card-surface); --panel-2: var(--bg-subtle-fill); --line: var(--border-card);
+  --text: var(--text-primary); --muted: var(--text-secondary); --accent: #1D63ED; --accent-ink: #fff; --accent-soft: #E8F0FE;
+  --pill: var(--action-primary-bg); --pill-ink: var(--action-primary-ink); --ok: var(--ok-text); --warn: var(--warn-text);
+  --shadow: var(--shadow-card); --wash: none; --r: 16px; --ease: cubic-bezier(.2,.7,.2,1);
+  --ink-img: none;
+  color-scheme: light;
+}
+
+html { color-scheme: only light; background: #EEF4FD; }
+body { font-family: "Inter", "Plus Jakarta Sans", "Geist", -apple-system, "Segoe UI Variable Text", "Segoe UI", system-ui, sans-serif; background: linear-gradient(160deg, #FFFFFF 0%, #EEF4FD 45%, #CFE2FB 100%) fixed; color: var(--text-primary); font-size: 14px; }
+input, select, textarea, button { font-family: inherit; }
+.tn, .ov-num, .ov-big, .ov-pct, .ov-tbl, .ov-y, .ov-x, .ov-tip, .ov-pg, .idx-group a .st, .pt-num, .pt-n { font-variant-numeric: tabular-nums; font-feature-settings: "tnum" 1; }
+.sprite { position: absolute; width: 0; height: 0; overflow: hidden; }
+.ic { width: 16px; height: 16px; fill: none; stroke: currentColor; stroke-width: 1.5; stroke-linecap: round; stroke-linejoin: round; flex: none; }
+
+/* ---- frame: sidebar 232 + canvas ---- */
+@media (min-width: 901px) {
+  body { display: grid; grid-template-columns: 232px minmax(0, 1fr); grid-template-rows: auto 1fr; }
+  .layout { display: contents; }
+  #nav { grid-column: 1; grid-row: 1 / span 3; position: sticky; top: 0; margin: 0; height: 100vh; max-height: none; }
+  main { grid-column: 2; grid-row: 2; padding: 0 32px 56px; min-width: 0; width: 100%; max-width: none; }
+}
+.layout { padding: 0; max-width: none; gap: 0; }
+main { padding-top: 28px; }
+
+/* ---- header: page actions at the right of the title row ---- */
+header { grid-column: 2; grid-row: 1; position: sticky; top: 0; z-index: 30; margin: 0; padding: 28px 32px 0; width: 100%; max-width: none; border: 0; border-radius: 0; background: none; backdrop-filter: none; box-shadow: none; gap: 10px; justify-content: flex-end; height: 0; overflow: visible; }
+header img, header h1 { display: none; }
+header .ver { display: none; }
+.pill { border-radius: 9999px; background: var(--action-secondary-bg); border: 1px solid var(--action-secondary-border); padding: 6px 12px; box-shadow: none; font-size: 12px; font-weight: 500; }
+.pill.on { background: var(--action-secondary-bg); }
+header #langSel { max-width: none !important; border-radius: 9999px !important; height: 36px; padding: 0 32px 0 34px !important; font-size: 13px !important; font-weight: 500; color: var(--text-primary) !important; border: 1px solid var(--action-secondary-border) !important; appearance: none; -webkit-appearance: none; cursor: pointer; box-shadow: none;
+  background: var(--action-secondary-bg) url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%2394A3B8' stroke-width='1.8' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M8 2v4M16 2v4'/%3E%3Crect width='18' height='18' x='3' y='4' rx='2'/%3E%3Cpath d='M3 10h18'/%3E%3C/svg%3E") 12px center / 15px no-repeat !important; }
+header .btn { height: 36px; min-height: 36px; padding: 0 16px; font-size: 13px; }
+.hdr-menu { display: none; order: -1; margin-inline-end: auto; width: 36px; height: 36px; border-radius: 50%; border: 1px solid var(--action-secondary-border); background: var(--action-secondary-bg); color: var(--text-primary); place-items: center; cursor: pointer; }
+.hdr-add { order: 20; width: 36px; height: 36px; flex: none; border-radius: 50%; border: 1px solid var(--action-secondary-border); background: var(--action-secondary-bg); color: var(--text-primary); display: grid; place-items: center; cursor: pointer; }
+.hdr-add:hover { background: var(--bg-hover-surface); }
+.dirty { background: var(--action-secondary-bg); border: 1px solid var(--action-secondary-border); border-radius: 9999px; padding: 6px 12px; }
+#save { order: 19; }
+@media (max-width: 1280px) and (min-width: 901px) { header { position: static; height: auto; flex-wrap: wrap; padding-top: 20px; } main { padding-top: 14px; } }
+@media (max-width: 900px) { .hdr-menu { display: grid; } body.nav-open #nav { display: flex; position: fixed; z-index: 60; left: 0; top: 0; bottom: 0; width: 280px; height: auto; max-height: none; margin: 0; border-radius: 0 16px 16px 0; background: #FBFBFD; box-shadow: 0 0 0 100vmax rgba(15,23,42,.35); } #nav { display: none; } header { position: static; height: auto; flex-wrap: wrap; margin: 12px 12px 0; padding: 10px 14px; width: auto; border: 1px solid var(--border-card); border-radius: 16px; background: var(--bg-card-surface); } .layout { display: block; padding: 12px; } main { padding: 0; } #nav { margin-bottom: 14px; height: auto; max-height: 55vh; border: 1px solid var(--border-card); border-radius: 16px; } }
+
+/* ---- controls ---- */
+.btn { border-radius: 9999px; background: var(--action-secondary-bg); border-color: var(--action-secondary-border); padding: 7px 16px; font-weight: 500; color: var(--text-primary); }
+.btn:hover:not(:disabled) { background: var(--bg-hover-surface); border-color: var(--action-secondary-border); }
+.btn.sm { border-radius: 9999px; padding: 4px 12px; }
+.btn.primary { background: var(--action-primary-bg); color: var(--action-primary-ink); border-color: transparent; font-weight: 600; }
+.btn.primary:hover:not(:disabled) { background: var(--action-primary-hover); }
+.btn.primary:disabled { opacity: .5; }
+.btn.busy::after { border-color: var(--action-primary-ink); border-right-color: transparent; }
+.icon-btn { border-radius: 9999px; }
+.is-dirty #save::before { border-radius: 9999px; border-color: var(--bar-on); }
+.upd-top { background: var(--accent-soft); }
+.seg { border-radius: 9999px; padding: 3px; background: var(--bg-subtle-fill); border-color: var(--border-card); gap: 2px; }
+.seg button { border-radius: 9999px; background: transparent; }
+.seg button.on { background: var(--action-primary-bg); color: var(--action-primary-ink); }
+.seg button:hover:not(.on) { background: color-mix(in srgb, var(--text-primary) 6%, transparent); }
+input[type=text], input[type=number], input[type=time], input[type=search], input[type=password], input[type=url], select, textarea { border-radius: 10px; background: var(--bg-subtle-fill); border-color: var(--border-card); }
+.switch span { background: var(--bar-off); }
+
+/* ---- sidebar: flat, 232px, border right ---- */
+#nav { display: flex; flex-direction: column; gap: 0; padding: 20px 14px 0; border: 0; border-right: 1px solid var(--border-card); border-radius: 0; background: rgba(251,251,253,.72); box-shadow: none; backdrop-filter: blur(18px); scrollbar-width: none; overflow-y: auto; }
+#nav::-webkit-scrollbar { display: none; }
+.side-brand { display: flex; align-items: center; gap: 8px; padding: 0 6px 16px; font-size: 16px; font-weight: 700; letter-spacing: -.02em; }
+.side-brand img { width: 22px; height: 22px; border-radius: 50%; background: var(--action-primary-bg); padding: 4px; }
+.side-ws { display: flex; align-items: center; gap: 8px; width: 100%; padding: 8px 12px; margin-bottom: 14px; border: 1px solid var(--border-card); border-radius: 10px; background: var(--bg-card-surface); color: var(--text-primary); font-size: 13px; font-weight: 600; cursor: pointer; text-align: start; }
+.side-ws > span { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.side-ws .ic { color: var(--text-muted); }
+.idx-filter { margin-bottom: 10px; }
+.idx-filter input { border-radius: 9999px; background: var(--bg-card-surface); border-color: var(--border-card); font-size: 13px; }
+.idx-title, .idx-sub { letter-spacing: .06em; font-size: 10.5px; padding: 4px 14px; color: var(--text-muted); }
+.idx-group { margin-bottom: 4px; }
+#idxList { display: flex; flex-direction: column; }
+.idx-group a, .idx-rest a { border-radius: 9999px; padding: 9px 14px; min-height: 0; font-size: 13px; line-height: 1.35; color: var(--text-secondary); font-weight: 500; gap: 10px; }
+.idx-group a:hover, .idx-rest a:hover { background: var(--bg-hover-surface); color: var(--text-primary); }
+.idx-group[data-area="layout"] > .idx-title { display: none; }
+.idx-group[data-area="layout"] { display: flex; flex-direction: column; gap: 4px; margin-bottom: 0; }
+.idx-group[data-area="layout"] .idx-links { display: flex; flex-direction: column; gap: 4px; }
+nav a::before { width: 16px; height: 16px; color: var(--text-secondary); }
+nav a.on, .idx-rest a.on { background: var(--action-primary-bg); color: var(--action-primary-ink); font-weight: 500; box-shadow: none; }
+nav a.on::before { color: var(--action-primary-ink); }
+nav a[href="#overview"]::before { -webkit-mask-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M15 21v-8a1 1 0 0 0-1-1h-4a1 1 0 0 0-1 1v8'/%3E%3Cpath d='M3 10a2 2 0 0 1 .709-1.528l7-5.999a2 2 0 0 1 2.582 0l7 5.999A2 2 0 0 1 21 10v9a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z'/%3E%3C/svg%3E"); mask-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M15 21v-8a1 1 0 0 0-1-1h-4a1 1 0 0 0-1 1v8'/%3E%3Cpath d='M3 10a2 2 0 0 1 .709-1.528l7-5.999a2 2 0 0 1 2.582 0l7 5.999A2 2 0 0 1 21 10v9a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z'/%3E%3C/svg%3E"); }
+.idx-group a .st { font-size: 11px; font-weight: 500; padding: 1px 8px; border-radius: 9999px; background: var(--bar-off); color: var(--text-secondary); max-width: 92px; }
+.idx-group a .st:empty { display: none !important; }
+.idx-group a .st.is-on { background: var(--ok-bg); color: var(--ok-text); }
+.idx-group a.on .st { background: rgba(255,255,255,.2) !important; color: var(--action-primary-ink) !important; }
+
+.idx-group[data-area="layout"] + .idx-group { margin-top: 12px; padding-top: 12px; border-top: 1px solid var(--border-card); }
+.idx-rest { margin-top: 12px; padding-top: 12px; border-top: 1px solid var(--border-card); }
+.side-foot { position: sticky; bottom: 0; margin: auto -14px 0; padding: 10px 14px 16px; background: #FBFBFD; border-top: 1px solid var(--border-divider); display: grid; gap: 4px; }
+.side-foot .sf { display: flex; align-items: center; gap: 10px; padding: 9px 14px; border: 0; border-radius: 9999px; background: none; color: var(--text-secondary); font-size: 13px; font-weight: 500; cursor: pointer; text-align: start; }
+.side-foot .sf:hover { background: var(--bg-hover-surface); color: var(--text-primary); }
+.side-me { display: flex; align-items: center; gap: 10px; margin-top: 8px; padding: 6px 8px; border: 0; border-radius: 12px; background: none; color: var(--text-primary); text-align: start; cursor: pointer; width: 100%; }
+.side-me:hover { background: var(--bg-hover-surface); }
+.side-me .av { width: 32px; height: 32px; border-radius: 50%; display: grid; place-items: center; flex: none; background: var(--accent-soft); color: var(--accent); font-size: 11px; font-weight: 600; }
+.side-me .nm { flex: 1; min-width: 0; line-height: 1.3; }
+.side-me b { display: block; font-size: 13px; font-weight: 600; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.side-me small { display: block; font-size: 11px; color: var(--text-muted); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.side-me .ic { color: var(--text-muted); }
+
+.side-brand small { font-size: 11px; font-weight: 500; color: var(--text-muted); align-self: flex-end; margin-bottom: 2px; }
+.side-credit { display: block; margin: 6px 14px 0; font-size: 10.5px; color: var(--text-muted); text-decoration: none; line-height: 1.4; }
+.side-credit:hover { color: var(--text-primary); text-decoration: underline; }
+
+/* ---- title ---- */
+main > section > h2, #crumb b { font-size: 28px; font-weight: 600; letter-spacing: -.025em; line-height: 1.2; margin: 0 0 4px; }
+main > section > h2 { padding: 0; }
+.lead { font-size: 13px; font-weight: 400; color: var(--text-secondary); margin: 0 0 20px; padding: 0; max-width: 56ch; line-height: 1.5; }
+.lead.long { padding-inline-end: 28px; }
+#crumb { font-size: 12px; margin: 0 0 4px; color: var(--text-muted); }
+#crumb b { display: block; margin-top: 4px; color: var(--text-primary); }
+main > section, #crumb { scroll-margin-top: 24px; }
+
+/* ---- cards ---- */
+.card { border-radius: var(--r); padding: 20px 24px; margin-bottom: 16px; background: var(--bg-card-surface); border: 1px solid var(--border-card); box-shadow: var(--shadow-card); backdrop-filter: none; }
+.card h3 { font-size: 15px; font-weight: 600; letter-spacing: -.01em; }
+.opt-section { border-top-color: var(--border-divider); }
+.ptab { border-radius: 9999px; padding: 8px 14px; }
+.ptab.on { background: var(--action-primary-bg); color: var(--action-primary-ink); border-color: transparent; }
+.ptab.on .pt-num { color: inherit; opacity: .7; }
+.ptab.on .pt-n { background: rgba(255,255,255,.2); color: inherit; }
+.pt-n { border-radius: 9999px; padding: 0 8px; }
+.phone { border-radius: 24px; }
+.tpl, .stack-row, .results { border-radius: 12px; }
+.pal { border-radius: 10px; }
+.modal-box { border-radius: 16px; background: var(--bg-card-surface); }
+.modal { backdrop-filter: blur(6px); }
+.key { border-radius: 16px; }
+table.items td { padding: 11px 10px; border-top-color: var(--border-divider); }
+table.items tr:first-child td { border-top: 0; }
+.toast { border-radius: 9999px; background: var(--action-primary-bg); color: var(--action-primary-ink); }
+.toast::before { background: var(--bar-on); color: #fff; }
+::selection { background: color-mix(in srgb, var(--bar-on) 25%, transparent); }
+
+/* ---- page appearance editor: a panel with tiles for the surface and a two-column grid of sliders ---- */
+.appearance-editor { border: 1px solid var(--border-card); border-radius: 16px; background: var(--bg-card-surface); margin-top: 14px; overflow: hidden; }
+.appearance-editor > summary { list-style: none; display: flex; align-items: center; gap: 10px; padding: 14px 18px; font-size: 15px; font-weight: 600; letter-spacing: -.01em; cursor: pointer; }
+.appearance-editor > summary::-webkit-details-marker { display: none; }
+.appearance-editor > summary::after { content: ""; margin-inline-start: auto; width: 8px; height: 8px; border-right: 1.5px solid var(--text-muted); border-bottom: 1.5px solid var(--text-muted); transform: rotate(45deg); transition: transform .2s var(--ease); }
+.appearance-editor[open] > summary::after { transform: rotate(-135deg); }
+.appearance-editor[open] { display: grid; grid-template-columns: repeat(auto-fit, minmax(300px, 1fr)); gap: 2px 28px; padding: 0 18px 18px; }
+.appearance-editor[open] > summary { grid-column: 1 / -1; margin: 0 -18px 6px; border-bottom: 1px solid var(--border-divider); }
+.appearance-editor > p, .appearance-editor > .ap-wide, .appearance-editor > .btn { grid-column: 1 / -1; }
+.appearance-editor > .btn { justify-self: start; margin-top: 8px; }
+.appearance-editor .field { margin-bottom: 10px; }
+.appearance-editor .field label { font-size: 12px; font-weight: 500; color: var(--text-muted); }
+.appearance-editor input[type=range] { accent-color: var(--action-primary-bg); height: 4px; cursor: pointer; }
+.appearance-editor output { min-width: 64px; padding: 2px 10px; border-radius: 9999px; background: var(--bg-subtle-fill); text-align: center; font-size: 12px; font-weight: 500; }
+.ap-tiles { display: grid; grid-template-columns: repeat(auto-fill, minmax(116px, 1fr)); gap: 10px; }
+.ap-tile { display: flex; flex-direction: column; gap: 8px; padding: 8px; border: 1px solid var(--border-card); border-radius: 14px; background: var(--bg-card-surface); font-size: 12px; font-weight: 500; text-align: center; cursor: pointer; color: var(--text-primary); }
+.ap-tile:hover { background: var(--bg-hover-surface); }
+.ap-tile[aria-checked="true"] { border-color: var(--action-primary-bg); box-shadow: 0 0 0 1px var(--action-primary-bg); }
+.ap-sw { display: block; height: 46px; border-radius: 10px; background-color: #E8F0FE; background-repeat: no-repeat; }
+.ap-sw-inherit { background: none; border: 1.5px dashed var(--action-secondary-border); }
+.ap-sw-default { background-image: linear-gradient(#1E293B,#1E293B), linear-gradient(#1E293B,#1E293B); background-size: 38% 70%, 38% 70%; background-position: 10% 50%, 90% 50%; background-color: #0F172A; }
+.ap-sw-cards { background-image: linear-gradient(#fff,#fff), linear-gradient(#fff,#fff); background-size: 40% 68%, 40% 68%; background-position: 12% 50%, 88% 50%; box-shadow: inset 0 0 0 1px #DCE6F8; }
+.ap-sw-flat { background-image: linear-gradient(#fff,#fff), linear-gradient(#fff,#fff); background-size: 42% 100%, 42% 100%; background-position: 0 50%, 100% 50%; }
+.ap-sw-borderless { background-image: repeating-linear-gradient(180deg, #94A3B8 0 3px, transparent 3px 9px); background-size: 70% 70%; background-position: center; background-color: transparent; }
+.ap-sw-seamless { background-image: linear-gradient(#fff,#fff); background-size: 100% 100%; box-shadow: inset 0 0 0 1px #DCE6F8; }
+.ap-sw-glass { background-image: linear-gradient(135deg, rgba(255,255,255,.85), rgba(255,255,255,.25)), linear-gradient(120deg, #7CC4FA, #2B7FFF); background-size: 70% 70%, 100% 100%; background-position: center, center; }
+
+/* ---- Overview ---- */
+.ov { display: grid; gap: 16px; grid-template-columns: 7fr 2.5fr 2.5fr; }
+.ov > * { min-width: 0; position: relative; }
+.ov-r2 { display: grid; gap: 16px; grid-template-columns: 8fr 4fr; }
+.ov-r2 > * { min-width: 0; }
+.ov-hero { padding: 20px 24px; border-radius: 16px; color: var(--text-inverse); background: var(--gradient-hero-budget); overflow: hidden; display: flex; flex-direction: column; min-height: 164px; }
+.ov-k { font-size: 13px; color: rgba(255,255,255,.85); font-weight: 500; }
+.ov-big { display: flex; align-items: baseline; gap: 6px; margin-top: 8px; }
+.ov-big b { font-size: 56px; font-weight: 300; line-height: 1.05; letter-spacing: -.035em; }
+.ov-big span { font-size: 18px; font-weight: 500; letter-spacing: .02em; color: var(--text-inverse-muted); }
+.ov-sub { margin-top: auto; display: flex; align-items: center; gap: 16px; font-size: 12px; font-weight: 500; color: var(--text-inverse-muted); }
+.ov-sub > span:first-child { flex: none; }
+.ov-gauge { flex: 1; min-width: 0; height: 16px; display: flex; align-items: center; gap: 3px; }
+.ov-gauge .fill { height: 6px; border-radius: 9999px; background: #fff; flex: none; }
+.ov-gauge .dash { flex: 1; height: 12px; display: block; background: repeating-linear-gradient(90deg, rgba(255,255,255,.34) 0 2px, transparent 2px 6px); }
+.ov-pct { flex: none; padding: 2px 9px; border-radius: 9999px; background: #fff; color: #1652F0; font-weight: 500; font-size: 11px; }
+.ov-glass { position: absolute; right: 42px; top: 22px; width: 96px; height: 96px; border-radius: 20px; background: linear-gradient(145deg, rgba(255,255,255,.32), rgba(255,255,255,.08)); border: 1px solid rgba(255,255,255,.38); transform: rotate(10deg); }
+.ov-glass::before { content: ""; position: absolute; inset: 0; border-radius: inherit; background: inherit; border: inherit; transform: translate(-22px, 14px) rotate(-14deg); opacity: .75; }
+.ov-mini { padding: 20px; border-radius: 16px; background: var(--bg-card-surface); border: 1px solid var(--border-card); box-shadow: var(--shadow-card); display: flex; flex-direction: column; min-height: 164px; }
+.ov-blue { padding: 20px; border-radius: 16px; color: var(--text-inverse); background: var(--gradient-pending-card); overflow: hidden; display: flex; flex-direction: column; min-height: 164px; }
+.ov-blue::before, .ov-blue::after { content: ""; position: absolute; left: -20%; right: -20%; height: 90px; border-radius: 50%; border: 1px solid rgba(255,255,255,.16); background: rgba(255,255,255,.05); pointer-events: none; }
+.ov-blue::before { bottom: -46px; transform: rotate(-8deg); }
+.ov-blue::after { bottom: -66px; transform: rotate(6deg); }
+.ov-head { display: flex; align-items: center; gap: 8px; font-size: 13px; font-weight: 500; color: var(--text-secondary); }
+.ov-head > span:nth-child(2) { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.ov-blue .ov-head { color: var(--text-inverse-muted); }
+.ov-ico { width: 28px; height: 28px; flex: none; border-radius: 8px; display: grid; place-items: center; background: var(--bg-subtle-fill); color: var(--text-secondary); font-size: 14px; }
+.ov-blue .ov-ico { background: rgba(255,255,255,.2); color: #fff; }
+.ov-go { width: 24px; height: 24px; flex: none; border: 0; border-radius: 50%; display: grid; place-items: center; background: var(--bg-subtle-fill); color: var(--text-secondary); cursor: pointer; }
+.ov-go .ic { width: 12px; height: 12px; }
+.ov-blue .ov-go { background: #fff; color: #1A56DB; }
+.ov-num { margin-top: auto; font-size: 40px; font-weight: 300; letter-spacing: -.03em; line-height: 1.15; color: var(--text-primary); }
+.ov-num small { font-size: 16px; font-weight: 500; color: var(--text-muted); letter-spacing: 0; margin-inline-start: 4px; }
+.ov-blue .ov-num { color: #fff; font-size: 44px; position: relative; z-index: 1; }
+.ov-num.dim { opacity: .5; }
+.ov-segs { display: flex; gap: 4px; margin-top: 12px; }
+.ov-segs i { flex: 1; height: 4px; border-radius: 9999px; background: var(--bar-off); }
+.ov-segs i.f { background: var(--action-primary-bg); }
+.ov-card { padding: 20px 24px; border-radius: 16px; background: var(--bg-card-surface); border: 1px solid var(--border-card); box-shadow: var(--shadow-card); margin-top: 16px; }
+.ov-r2 .ov-card { margin-top: 0; }
+.ov-r2 { margin-top: 16px; }
+.ov-card .ov-head { font-size: 15px; font-weight: 600; letter-spacing: -.01em; color: var(--text-primary); }
+.ov-card .ov-head .ov-ico { width: 28px; height: 28px; }
+.ov-activity .ov-num { margin: 14px 0 0; font-size: 40px; }
+.ov-activity .ov-lab { font-size: 12px; color: var(--text-muted); font-weight: 500; margin-top: 4px; }
+.ov-chart { position: relative; display: grid; grid-template-columns: 30px minmax(0, 1fr); grid-template-rows: 140px auto; margin-top: 6px; font-size: 11px; font-weight: 500; color: var(--text-muted); }
+.ov-y { display: flex; flex-direction: column-reverse; justify-content: space-between; text-align: left; padding-bottom: 0; line-height: 1; }
+.ov-plot { position: relative; background: repeating-linear-gradient(180deg, var(--border-divider) 0 1px, transparent 1px 100%); background-size: 100% 33.333%; background-repeat: repeat-y; border-bottom: 1px solid var(--border-divider); }
+.ov-bars { position: absolute; inset: 0; display: flex; align-items: flex-end; justify-content: space-between; padding: 0 6px; }
+.ov-bars b { position: relative; flex: none; width: 8px; border-radius: 4px 4px 0 0; background: linear-gradient(180deg, #A9C8FA, #D3E3FC); transition: height .4s var(--ease), background .12s; cursor: pointer; }
+.ov-bars b::before { content: ""; position: absolute; left: 50%; bottom: 0; width: 22px; height: var(--col, 140px); transform: translateX(-50%); background: var(--halo); opacity: 0; border-radius: 4px; pointer-events: none; z-index: -1; }
+.ov-bars b.hot { background: var(--bar-on); }
+.ov-bars b:not(.hot):hover { background: linear-gradient(180deg, #7FAEF7, #B9D2FB); }
+.ov-bars b.hot::before { opacity: 1; }
+.ov-tip { position: absolute; transform: translate(-50%, -100%); padding: 6px 10px; border-radius: 9999px; background: var(--tip); color: var(--action-primary-ink); font-size: 11px; font-weight: 500; white-space: nowrap; pointer-events: none; z-index: 3; box-shadow: var(--shadow-tip); margin-top: -8px; }
+.ov-tip::after { content: ""; position: absolute; left: 50%; top: 100%; transform: translateX(-50%); border: 5px solid transparent; border-top-color: var(--tip); border-bottom: 0; }
+.ov-tip em { font-style: normal; opacity: .6; margin-inline-start: 6px; }
+.ov-x { grid-column: 2; display: flex; justify-content: space-between; padding: 8px 6px 0; }
+.ov-x .on { color: var(--text-primary); font-weight: 600; }
+.ov-approve { padding: 20px; border-radius: 16px; background: var(--gradient-approval-glow), var(--bg-card-surface); border: 1px solid var(--border-card); box-shadow: var(--shadow-card); display: flex; flex-direction: column; gap: 14px; }
+.ov-pg { display: flex; align-items: center; gap: 6px; margin-inline-start: auto; font-size: 11px; font-weight: 500; color: var(--text-muted); }
+.ov-pg button { width: 24px; height: 24px; border: 1px solid var(--action-secondary-border); border-radius: 50%; display: grid; place-items: center; background: var(--action-secondary-bg); color: var(--text-primary); cursor: pointer; }
+.ov-pg button:disabled { opacity: .4; cursor: default; }
+.ov-pg .ic { width: 12px; height: 12px; }
+.ov-req { display: flex; flex-direction: column; gap: 8px; transition: opacity .2s ease-out, transform .2s ease-out; }
+.ov-req.sw { opacity: 0; transform: translateY(4px); }
+.ov-req .t { display: flex; align-items: center; gap: 10px; }
+.ov-req .av { width: 36px; height: 36px; border-radius: 10px; flex: none; display: grid; place-items: center; background: var(--accent-soft); color: var(--accent); font-size: 16px; }
+.ov-req .t b { display: block; font-size: 13px; font-weight: 600; }
+.ov-req .t small { display: block; font-size: 11px; color: var(--text-muted); font-weight: 500; }
+.ov-req .ov-num { margin: 4px 0 0; font-size: 36px; }
+.ov-req .ov-note { font-size: 11px; color: #64748B; font-weight: 500; }
+
+.ov-as { display: flex; align-items: center; justify-content: space-between; margin-top: 4px; padding-top: 10px; border-top: 1px solid var(--border-divider); font-size: 11px; font-weight: 500; color: var(--text-muted); }
+.ov-as span:last-child { display: inline-flex; align-items: center; gap: 6px; padding: 3px 10px; border-radius: 9999px; background: var(--bg-subtle-fill); color: var(--text-primary); }
+.ov-btns { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+.ov-btns .btn { height: 36px; min-height: 36px; padding: 0 10px; justify-content: center; font-weight: 600; font-size: 13px; }
+.ov-link { align-self: center; border: 0; background: none; color: var(--bar-on); font-size: 12px; font-weight: 600; cursor: pointer; display: inline-flex; align-items: center; gap: 4px; }
+.ov-link .ic { width: 13px; height: 13px; }
+.ov-empty { margin: auto; text-align: center; padding: 24px 8px; display: flex; flex-direction: column; align-items: center; gap: 8px; }
+.ov-empty .ck { width: 44px; height: 44px; border-radius: 50%; display: grid; place-items: center; background: var(--ok-bg); color: var(--ok-dot); }
+.ov-empty .ck .ic { width: 22px; height: 22px; stroke-width: 2; }
+.ov-empty b { font-size: 15px; font-weight: 600; }
+.ov-empty small { font-size: 12px; color: var(--text-muted); font-weight: 500; }
+.ov-tbl { width: 100%; border-collapse: collapse; margin-top: 12px; font-size: 13px; font-weight: 500; table-layout: fixed; }
+.ov-tbl th { text-align: start; font-size: 12px; font-weight: 500; color: var(--text-muted); padding: 0 8px 10px; white-space: nowrap; }
+.ov-tbl td { height: 48px; padding: 0 8px; border-bottom: 1px solid var(--border-divider); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; vertical-align: middle; }
+.ov-tbl tbody tr:last-child td { border-bottom: 0; }
+.ov-tbl tbody tr:hover td { background: #F8FAFC; }
+
+.ov-tbl .r { text-align: right; }
+.ov-tbl td.n { color: var(--text-primary); }
+.ov-tbl .who { display: flex; align-items: center; gap: 10px; font-weight: 600; min-width: 0; }
+.ov-tbl .who > span:last-child { overflow: hidden; text-overflow: ellipsis; }
+.ov-tbl .who .ov-ico { width: 28px; height: 28px; border-radius: 50%; background: var(--accent-soft); color: var(--accent); }
+.ov-st { display: inline-flex; align-items: center; gap: 6px; padding: 3px 10px; border-radius: 9999px; font-size: 12px; font-weight: 500; background: var(--ok-bg); color: var(--ok-text); }
+.ov-st::before { content: ""; width: 6px; height: 6px; border-radius: 50%; background: var(--ok-dot); }
+.ov-st.off { background: var(--warn-bg); color: var(--warn-text); }
+.ov-st.off::before { background: var(--warn-dot); }
+.ov-more { width: 24px; height: 24px; border: 0; border-radius: 50%; background: none; color: var(--text-muted); cursor: pointer; font-size: 15px; line-height: 1; }
+.ov-more:hover { background: var(--bg-subtle-fill); color: var(--text-primary); }
+.ov-card .ov-head .btn { margin-inline-start: auto; height: 30px; min-height: 30px; padding: 0 12px; font-size: 12px; font-weight: 500; }
+.ov-card .ov-head .btn .ic { width: 12px; height: 12px; margin-inline-start: 4px; vertical-align: -2px; }
+.ov-dot { display: none; }
+.tbl-scroll { overflow-x: auto; }
+@media (max-width: 1200px) { .ov { grid-template-columns: 1fr 1fr; } .ov-hero { grid-column: 1 / -1; } .ov-r2 { grid-template-columns: 1.4fr 1fr; } }
+@media (max-width: 767px) { .ov, .ov-r2 { grid-template-columns: 1fr; } .ov-tbl { table-layout: auto; min-width: 560px; } .ov-tbl td:first-child, .ov-tbl th:first-child { position: sticky; left: 0; background: var(--bg-card-surface); z-index: 1; } .ov-glass { display: none; } }
+@media (prefers-reduced-motion: no-preference) { .ov > *, .ov-r2 > *, .ov-card { animation: pb-in .3s var(--ease) backwards; } }
 </style>
 </head>
 <body>
+<svg class="sprite" aria-hidden="true" focusable="false"><defs>
+<symbol id="i-home" viewBox="0 0 24 24"><path d="M15 21v-8a1 1 0 0 0-1-1h-4a1 1 0 0 0-1 1v8"/><path d="M3 10a2 2 0 0 1 .709-1.528l7-5.999a2 2 0 0 1 2.582 0l7 5.999A2 2 0 0 1 21 10v9a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/></symbol>
+<symbol id="i-phone" viewBox="0 0 24 24"><rect width="14" height="20" x="5" y="2" rx="2"/><path d="M12 18h.01"/></symbol>
+<symbol id="i-zap" viewBox="0 0 24 24"><polygon points="13 2 3 14 12 14 11 22 21 10 12 10 13 2"/></symbol>
+<symbol id="i-chart" viewBox="0 0 24 24"><path d="M18 20V10M12 20V4M6 20v-6"/></symbol>
+<symbol id="i-wallet" viewBox="0 0 24 24"><rect width="7" height="7" x="3" y="3" rx="1"/><rect width="7" height="7" x="14" y="3" rx="1"/><rect width="7" height="7" x="14" y="14" rx="1"/><rect width="7" height="7" x="3" y="14" rx="1"/></symbol>
+<symbol id="i-file" viewBox="0 0 24 24"><path d="M15 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V7Z"/><path d="M14 2v4a2 2 0 0 0 2 2h4M10 9H8M16 13H8M16 17H8"/></symbol>
+<symbol id="i-clock" viewBox="0 0 24 24"><circle cx="12" cy="12" r="10"/><path d="M12 6v6l4 2"/></symbol>
+<symbol id="i-shield" viewBox="0 0 24 24"><path d="M20 13c0 5-3.5 7.5-7.66 8.95a1 1 0 0 1-.67-.01C7.5 20.5 4 18 4 13V6a1 1 0 0 1 1-1c2 0 4.5-1.2 6.24-2.72a1.17 1.17 0 0 1 1.52 0C14.51 3.81 17 5 19 5a1 1 0 0 1 1 1z"/><path d="m9 12 2 2 4-4"/></symbol>
+<symbol id="i-users" viewBox="0 0 24 24"><path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M22 21v-2a4 4 0 0 0-3-3.87M16 3.13a4 4 0 0 1 0 7.75"/></symbol>
+<symbol id="i-settings" viewBox="0 0 24 24"><circle cx="12" cy="12" r="3"/><path d="M12 2v3M12 19v3M4.2 4.2l2.1 2.1M17.7 17.7l2.1 2.1M2 12h3M19 12h3M4.2 19.8l2.1-2.1M17.7 6.3l2.1-2.1"/></symbol>
+<symbol id="i-help" viewBox="0 0 24 24"><circle cx="12" cy="12" r="10"/><path d="M9.09 9a3 3 0 0 1 5.83 1c0 2-3 3-3 3M12 17h.01"/></symbol>
+<symbol id="i-up" viewBox="0 0 24 24"><path d="M7 7h10v10M7 17 17 7"/></symbol>
+<symbol id="i-left" viewBox="0 0 24 24"><path d="m15 18-6-6 6-6"/></symbol>
+<symbol id="i-right" viewBox="0 0 24 24"><path d="m9 18 6-6-6-6"/></symbol>
+<symbol id="i-down" viewBox="0 0 24 24"><path d="m6 9 6 6 6-6"/></symbol>
+<symbol id="i-arrow" viewBox="0 0 24 24"><path d="M5 12h14M13 6l6 6-6 6"/></symbol>
+<symbol id="i-check" viewBox="0 0 24 24"><path d="M20 6 9 17l-5-5"/></symbol>
+<symbol id="i-plus" viewBox="0 0 24 24"><path d="M5 12h14M12 5v14"/></symbol>
+<symbol id="i-menu" viewBox="0 0 24 24"><path d="M4 6h16M4 12h16M4 18h16"/></symbol>
+<symbol id="i-monitor" viewBox="0 0 24 24"><rect width="20" height="14" x="2" y="3" rx="2"/><path d="M8 21h8M12 17v4"/></symbol>
+</defs></svg>
 <header id="hdr">
   <img src="/favicon.ico" alt="" width="28" height="28">
   <h1>PhoneBox</h1><span class="ver" id="ver"></span>
@@ -561,21 +867,80 @@ body.solo #general > h2, body.solo #general > .lead { display: none; }
   <button class="btn" id="openPhone" data-i18n="s.openOnPhone">Open on phone</button>
   <button class="btn" id="revert" disabled data-i18n="s.revert">Revert</button>
   <button class="btn primary" id="save" disabled data-i18n="s.save">Save</button>
+  <button type="button" class="hdr-menu" id="hdrMenu" aria-label="Menu" aria-controls="nav"><svg class="ic" aria-hidden="true"><use href="#i-menu"/></svg></button>
+  <button type="button" class="hdr-add" id="hdrAdd" aria-label="New page"><svg class="ic" aria-hidden="true" style="width:16px;height:16px"><use href="#i-plus"/></svg></button>
 </header>
 
 <div class="layout">
   <nav id="nav" aria-label="Settings" data-i18n-aria="s.idx.nav">
+    <div class="side-brand"><img src="/favicon.ico" alt="" width="30" height="30"><span>lessdeck</span><small id="sideVer"></small></div>
+    <button type="button" class="side-ws" id="sideWs"><svg class="ic" aria-hidden="true"><use href="#i-monitor"/></svg><span id="sideWsName">PC</span><svg class="ic" aria-hidden="true"><use href="#i-down"/></svg></button>
     <div class="idx-filter">
       <svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg>
       <input type="search" id="idxFilter" data-i18n-placeholder="s.idx.filter" data-i18n-title="s.idx.filter" placeholder="Filter settings" title="Filter settings">
     </div>
     <div id="idxList"></div>
     <p id="idxEmpty" hidden><span data-i18n="s.idx.empty">No setting matches</span><button class="btn sm" id="idxClear" data-i18n="s.idx.clear">Clear</button></p>
+    <div class="side-foot">
+      <button type="button" class="sf" id="sideSet"><svg class="ic" aria-hidden="true"><use href="#i-settings"/></svg><span>Settings</span></button>
+      <button type="button" class="sf" id="sideHelp"><svg class="ic" aria-hidden="true"><use href="#i-help"/></svg><span>Help</span></button>
+      <a class="side-credit" href="https://github.com/ersinkoc/phonebox" target="_blank" rel="noopener">Fork of PhoneBox by ersinkoc · MIT</a>
+      <button type="button" class="side-me" id="sideMe"><span class="av" id="sideMeAv">PB</span><span class="nm"><b id="sideMeName">PhoneBox</b><small id="sideMeSub"></small></span><svg class="ic" aria-hidden="true"><use href="#i-right"/></svg></button>
+    </div>
   </nav>
 
   <main>
     <p id="crumb" hidden></p>
-    <section id="pages" class="on">
+    <section id="overview" class="on">
+      <h2 id="ovTitle">Overview</h2>
+      <p class="lead" id="ovSub"></p>
+      <div id="ovGrid">
+      <div class="ov">
+        <article class="ov-hero">
+          <div class="ov-k" id="ovHeroK"></div>
+          <div class="ov-big"><b id="ovWidgets">0</b><span id="ovHeroU"></span></div>
+          <div class="ov-sub"><span id="ovPagesTxt"></span><div class="ov-gauge" aria-hidden="true"><i class="fill" id="ovFill"></i><i class="dash"></i></div><span class="ov-pct" id="ovPct">0%</span></div>
+          <i class="ov-glass" aria-hidden="true"></i>
+        </article>
+        <article class="ov-mini">
+          <div class="ov-head"><span class="ov-ico"><svg class="ic" aria-hidden="true"><use href="#i-users"/></svg></span><span id="ovPhK"></span><button type="button" class="ov-go" id="ovPhGo" aria-label="Phones"><svg class="ic" aria-hidden="true"><use href="#i-up"/></svg></button></div>
+          <div class="ov-num" id="ovPhN"></div><div class="ov-segs" id="ovPhSegs"></div>
+        </article>
+        <article class="ov-blue">
+          <div class="ov-head"><span class="ov-ico"><svg class="ic" aria-hidden="true"><use href="#i-clock"/></svg></span><span id="ovRuK"></span><button type="button" class="ov-go" id="ovRuGo" aria-label="Pages"><svg class="ic" aria-hidden="true"><use href="#i-up"/></svg></button></div>
+          <div class="ov-num" id="ovRuN">00</div>
+        </article>
+      </div>
+      <div class="ov-r2">
+        <article class="ov-card ov-activity">
+          <div class="ov-head"><span class="ov-ico"><svg class="ic" aria-hidden="true"><use href="#i-chart"/></svg></span><span id="ovActK"></span></div>
+          <div class="ov-num" id="ovActN">—</div><div class="ov-lab" id="ovActLab"></div>
+          <div class="ov-chart">
+            <div class="ov-y" aria-hidden="true"><span>0</span><span id="ovY2">5</span><span id="ovY1">10</span></div>
+            <div class="ov-plot"><div class="ov-bars" id="ovBars" role="img" aria-label="CPU"></div><span class="ov-tip" id="ovTip" hidden></span></div>
+            <div class="ov-x" id="ovX" aria-hidden="true"><span></span><span></span><span></span><span></span></div>
+          </div>
+        </article>
+        <aside class="ov-approve">
+          <div class="ov-head"><span class="ov-ico"><svg class="ic" aria-hidden="true"><use href="#i-shield"/></svg></span><span id="ovApK"></span>
+            <div class="ov-pg" id="ovPg"><span id="ovPgInfo"></span><button type="button" id="ovPrev" aria-label="Previous"><svg class="ic" aria-hidden="true"><use href="#i-left"/></svg></button><button type="button" id="ovNext" aria-label="Next"><svg class="ic" aria-hidden="true"><use href="#i-right"/></svg></button></div></div>
+          <div class="ov-req" id="ovReq"></div>
+          <div class="ov-btns" id="ovBtns"><button type="button" class="btn primary" id="ovYes"></button><button type="button" class="btn" id="ovNo"></button></div>
+          <button type="button" class="ov-link" id="ovAll"> <svg class="ic" aria-hidden="true"><use href="#i-arrow"/></svg></button>
+        </aside>
+      </div>
+      <article class="ov-card ov-wallets">
+        <div class="ov-head"><span class="ov-ico"><svg class="ic" aria-hidden="true"><use href="#i-wallet"/></svg></span><span id="ovPgK"></span><button type="button" class="btn sm" id="ovPgAll"> <svg class="ic" aria-hidden="true"><use href="#i-arrow"/></svg></button></div>
+        <div class="tbl-scroll"><table class="ov-tbl"><thead><tr id="ovPgHead"></tr></thead><tbody id="ovPgBody"></tbody></table></div>
+      </article>
+      <article class="ov-card ov-recent">
+        <div class="ov-head"><span class="ov-ico"><svg class="ic" aria-hidden="true"><use href="#i-file"/></svg></span><span id="ovReK"></span><button type="button" class="btn sm" id="ovReAll"> <svg class="ic" aria-hidden="true"><use href="#i-arrow"/></svg></button></div>
+        <div class="tbl-scroll"><table class="ov-tbl"><thead><tr id="ovReHead"></tr></thead><tbody id="ovReBody"></tbody></table></div>
+      </article>
+      </div>
+    </section>
+
+    <section id="pages">
       <h2 data-i18n="s.nav.pages">Pages</h2>
       <p class="lead" data-i18n="s.pages.lead">Each page is a 12 × 6 grid of widgets. Pick a page on the left, arrange its widgets on the phone below and set their options.
         Drag pages to reorder them; the first one is the home page the panel returns to when idle. On the phone, swipe, use the volume keys,
@@ -5111,12 +5476,16 @@ function appearanceEditor(owner, parents, label, widget = false) {
   };
   const render = () => {
     const current = effective();
-    const style = h('select', { 'aria-label': t('s.ap.surface'), onchange: e => {
-      if (e.target.value) owner.appearance = { style: e.target.value }; else delete owner.appearance;
-      update(); render();
-    } }, ...[['', 'Inherit / current look'], ['default', 'Original appearance'], ['cards', 'Rounded cards'], ['flat', 'Flat surfaces'], ['borderless', 'Content only'], ['seamless', 'Seamless panel'], ['glass', 'Glass']]
-      .map(([value, text]) => h('option', { value, selected: (owner.appearance?.style || '') === value }, tl(text))));
-    const fields = [h('div', { class: 'field' }, h('label', {}, t('s.ap.surface')), style)];
+    // the surface preset as a row of tiles that show what each one looks like (a radio group; the old list had only names)
+    const SURFACES = [['', 'Inherit / current look'], ['default', 'Original appearance'], ['cards', 'Rounded cards'], ['flat', 'Flat surfaces'], ['borderless', 'Content only'], ['seamless', 'Seamless panel'], ['glass', 'Glass']];
+    const pick = (value) => { if (value) owner.appearance = { style: value }; else delete owner.appearance; update(); render(); };
+    const tiles = h('div', { class: 'ap-tiles', role: 'radiogroup', 'aria-label': t('s.ap.surface') },
+      ...SURFACES.map(([value, text]) => {
+        const on = (owner.appearance?.style || '') === value;
+        return h('button', { type: 'button', class: 'ap-tile', role: 'radio', 'aria-checked': String(on), onclick: () => pick(value) },
+          h('i', { class: 'ap-sw ap-sw-' + (value || 'inherit') }), h('span', {}, tl(text)));
+      }));
+    const fields = [h('div', { class: 'field ap-wide' }, h('label', {}, t('s.ap.surface')), tiles)];
     const fontLabels = { default: 'Original font', sans: 'Sans-serif', rounded: 'Rounded', condensed: 'Condensed', serif: 'Serif', mono: 'Monospace' };
     const inheritedFont = (() => {
       const inherited = { ...(owner.appearance || {}) }; delete inherited.font;
@@ -5233,6 +5602,7 @@ function applyLanguageUi(langPref) {
   if ($('langSel')) $('langSel').value = I18n.getPref();
   if ($('displayLangSel')) $('displayLangSel').value = I18n.getPref();
   I18n.applyDom();
+  if (typeof renderOverview === 'function') renderOverview();
   renderLhmSetup();
   updateStageText();
   $('chargeRangeAnd').textContent = tc('and');
@@ -5377,7 +5747,7 @@ async function loadInfo() {
   loadWorkBuddyAlways();
   try {
     const i = await (await fetch('/api/info')).json();
-    $('ver').textContent = 'v' + i.version;
+    $('ver').textContent = (i.brand || 'PhoneBox') + ' ' + (i.forkVersion ? i.forkVersion.replace(/.0$/, '') : 'v' + i.version); $('ver').title = 'Based on PhoneBox ' + i.version; if ($('sideVer')) $('sideVer').textContent = i.forkVersion ? i.forkVersion.replace(/.0$/, '') : '';
     const pill = $('phone');
     pill.className = 'pill' + (i.connected ? ' on' : '');
     pill.querySelector('span').textContent = i.connected ? t('s.conn.connected') + (i.via ? ' · ' + i.via : '') : t('s.conn.notConnected');
@@ -5509,7 +5879,7 @@ async function load({ keepView = false } = {}) {
   saved = JSON.stringify(cfg);
   changed(); loadInfo(); loadPhones();
   // the Appearance and Control Deck cards are drawn by their editors, so the index is rebuilt once they exist
-  buildIndex({ keepView }); route({ keepView });
+  buildIndex({ keepView }); route({ keepView }); renderOverview();
 }
 
 // one save at a time: pressing Save or Ctrl/Cmd+S again while it runs joins the save in flight, and the busy
@@ -5582,12 +5952,13 @@ function renderUpdate(u) {
     ...line(t('s.adv.lastCheck'), s.lastCheck ? new Date(s.lastCheck).toLocaleString() : t('s.adv.notYet')));
   // a copy outside the installed folder never updates itself (the line above says so): no button that does nothing (#497)
   const agentUpdate = s.agentUpdate && u.installed;
-  $('updApply').hidden = !(agentUpdate || s.appUpdate);
+  $('updApply').hidden = true; // LeSSDeck announces upstream releases and never installs them
+  ov.upstream = (agentUpdate || s.appUpdate) ? s.latest : null; if (typeof renderOverview === 'function') renderOverview();
   // the same update, in the header: it is the one thing on this page that changes the agent itself
   const top = $('updTop'), busy = !!s.state && s.state !== 'idle' && s.state !== 'checking';
   top.hidden = !(agentUpdate || s.appUpdate);
-  top.disabled = busy;
-  const label = busy ? t('s.updTop.busy') : t('s.updTop', { v: s.latest });
+  top.disabled = false;
+  const label = 'PhoneBox ' + s.latest + ' · review';
   top.replaceChildren(icon('download', 'm'), h('span', { class: 'lbl' }, label));
   top.setAttribute('aria-label', label);
   top.title = [agentUpdate && `${t('s.adv.agent')}: ${s.agentVersion} → ${s.latest}`,
@@ -5601,8 +5972,7 @@ $('updCheck').onclick = async () => {
 };
 $('updTop').onclick = () => {
   // the agent restarts when it updates: unsaved changes would be lost
-  if (!$('save').disabled) { toast(t('s.js.saveFirst'), true); return; }
-  $('updApply').onclick();
+  $('updChangelog').click();
 };
 let updateRun = 0; // a newer click's wait owns the toast
 $('updApply').onclick = async () => {
@@ -5857,6 +6227,209 @@ function fitLeads() {
 }
 window.addEventListener('resize', fitLeads);
 
+/* ---------- Overview: the dashboard, built from the live settings and state ---------- */
+// This page's own words (en, fr); other languages show English until i18n.js has these keys.
+const OV_TXT = {
+  en: { title: 'Overview', sub: 'Your panel and your phones, at a glance.', heroK: 'Widgets on show', heroU: 'widgets', pagesOf: (a, b) => `${a} of ${b} pages enabled`,
+    phones: 'Active phones', pending: 'Pending approvals', act: 'Activity', cpuNow: 'Computer CPU load, live', pages: 'Launcher pages', viewPages: 'View pages',
+    recent: 'Recent activity', viewAll: 'View all activity', approve: 'Needs your approval', of: 'of', enable: 'Enable', dismiss: 'Dismiss', req: (n) => `View all ${n} requests`,
+    cols: ['Page', 'Widgets', 'Cells used', 'Cells free', 'Status'], cols2: ['Time', 'Source', 'Description', 'Value', 'Status'],
+    active: 'Active', paused: 'Paused', done: 'Completed', note: 'Switched off: the phone does not show this page', reqTo: 'Request to', allPhones: 'All phones', noPhone: 'No phone',
+    help: 'Help', settings: 'Settings', via: 'via', waiting: 'Waiting for the first events…', now: 'now', ev: 'Panel', pc: 'This computer', caught: 'All caught up', caughtSub: 'No page is waiting for your approval.',
+    period: 'Live', add: 'New page', review: 'Review', upSub: 'Upstream release (ersinkoc/phonebox)', upNote: 'Read the changes before merging them into LeSSDeck. Nothing is installed.', you: 'You' },
+  fr: { title: 'Aperçu', sub: 'Votre panneau et vos téléphones, en un coup d’œil.', heroK: 'Widgets affichés', heroU: 'widgets', pagesOf: (a, b) => `${a} pages sur ${b} activées`,
+    phones: 'Téléphones actifs', pending: 'Accords en attente', act: 'Activité', cpuNow: 'Charge du processeur du PC, en direct', pages: 'Pages du lanceur', viewPages: 'Voir les pages',
+    recent: 'Activité récente', viewAll: 'Voir toute l’activité', approve: 'Attend votre accord', of: 'sur', enable: 'Activer', dismiss: 'Ignorer', req: (n) => `Voir les ${n} demandes`,
+    cols: ['Page', 'Widgets', 'Cases occupées', 'Cases libres', 'État'], cols2: ['Heure', 'Source', 'Description', 'Valeur', 'État'],
+    active: 'Active', paused: 'En pause', done: 'Terminé', note: 'Désactivée : le téléphone n’affiche pas cette page', reqTo: 'Demande pour', allPhones: 'Tous les téléphones', noPhone: 'Aucun téléphone',
+    help: 'Aide', settings: 'Réglages', via: 'via', waiting: 'En attente des premiers événements…', now: 'maintenant', ev: 'Panneau', pc: 'Cet ordinateur', caught: 'Tout est à jour', caughtSub: 'Aucune page n’attend votre accord.',
+    period: 'En direct', add: 'Nouvelle page', review: 'Examiner', upSub: 'Version amont (ersinkoc/phonebox)', upNote: 'Lisez les changements avant de les intégrer à LeSSDeck. Rien n’est installé.', you: 'Vous' },
+};
+const ot = (k, ...a) => {
+  const lang = (window.PhoneBoxI18n?.getLang?.() || 'en').slice(0, 2);
+  const v = (OV_TXT[lang] || OV_TXT.en)[k] ?? OV_TXT.en[k];
+  return typeof v === 'function' ? v(...a) : v;
+};
+const ovEsc = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+const ovIc = (n) => `<svg class="ic" aria-hidden="true"><use href="#i-${n}"/></svg>`;
+const ovTitle = (s) => (String(s).length > 24 ? ` title="${ovEsc(s)}"` : '');
+const ov = { cpu: [], phones: [], info: null, state: null, dismissed: new Set(), req: 0, log: [], hot: -1 };
+const OV_BARS = 22;
+const ovPhoneName = (p) => String(p.name || p.model || 'Phone').replace(/^(\S+) \1\b/i, '$1');
+
+function ovPageStats(p) {
+  const ws = p.widgets || [];
+  const used = ws.reduce((s, w) => s + (w.w || 0) * (w.h || 0), 0);
+  return { n: ws.length, used: Math.min(72, used), free: Math.max(0, 72 - used) };
+}
+function ovStatic() {
+  const T = (id, text) => { const e = $(id); if (e && e.textContent !== text) e.textContent = text; };
+  T('ovTitle', ot('title')); T('ovSub', ot('sub'));
+  const pages = cfg?.pages || [];
+  const on = pages.filter((p) => p.enabled !== false);
+  const widgets = on.reduce((s, p) => s + (p.widgets || []).length, 0);
+  T('ovWidgets', String(widgets)); T('ovHeroK', ot('heroK')); T('ovHeroU', ot('heroU'));
+  T('ovPagesTxt', ot('pagesOf', on.length, pages.length));
+  const pct = pages.length ? Math.round(on.length / pages.length * 100) : 0;
+  T('ovPct', pct + '%'); $('ovFill').style.width = pct + '%';
+  // phones: connected out of known
+  const phones = ov.phones || [];
+  const conn = ov.info?.devices?.length || 0;
+  const total = Math.max(phones.length, conn);
+  T('ovPhK', ot('phones'));
+  $('ovPhN').innerHTML = `${String(conn).padStart(2, '0')}<small>/ ${String(total).padStart(2, '0')}</small>`;
+  $('ovPhSegs').replaceChildren(...Array.from({ length: Math.max(total, 1) }, (_, i) => h('i', { class: i < conn ? 'f' : '' })));
+  // approvals: the pages that are switched off
+  const wait = [...(ov.upstream && !ov.dismissed.has('up:' + ov.upstream) ? [{ up: ov.upstream }] : []),
+    ...pages.map((p, i) => ({ p, i })).filter((x) => x.p.enabled === false && !ov.dismissed.has(x.p.id))];
+  T('ovRuK', ot('pending'));
+  $('ovRuN').textContent = String(wait.length).padStart(2, '0');
+  $('ovRuN').classList.toggle('dim', !wait.length);
+  T('ovActK', ot('act')); T('ovActLab', ot('cpuNow'));
+  T('ovPeriod', ot('period'));
+  $('hdrAdd')?.setAttribute('aria-label', ot('add'));
+  // wallets
+  T('ovPgK', ot('pages')); $('ovPgAll').firstChild.textContent = ot('viewPages') + ' ';
+  const cols = ot('cols'), W = [32, 17, 17, 18, 16];
+  $('ovPgHead').innerHTML = cols.map((c, i) => `<th style="width:${W[i]}%"${i && i < 4 ? ' class="r"' : ''}>${ovEsc(c)}</th>`).join('');
+  $('ovPgBody').innerHTML = pages.slice(0, 5).map((p, i) => {
+    const s = ovPageStats(p), off = p.enabled === false, name = p.title || p.id;
+    return `<tr data-i="${i}" style="cursor:pointer"><td><div class="who"><span class="ov-ico">${ovEsc(p.icon || '▫')}</span><span${ovTitle(name)}>${ovEsc(name)}</span></div></td><td class="r n">${s.n}</td><td class="r n">${s.used}</td><td class="r n">${s.free}</td>`
+      + `<td><span class="ov-st${off ? ' off' : ''}">${ovEsc(off ? ot('paused') : ot('active'))}</span></td></tr>`;
+  }).join('');
+  // approval card
+  T('ovApK', ot('approve'));
+  ov.req = Math.min(ov.req, Math.max(0, wait.length - 1));
+  const cur = wait[ov.req];
+  $('ovPgInfo').textContent = wait.length ? `${ov.req + 1} ${ot('of')} ${wait.length}` : '';
+  $('ovPrev').disabled = ov.req <= 0; $('ovNext').disabled = ov.req >= wait.length - 1;
+  $('ovPg').hidden = !wait.length;
+  const body = $('ovReq');
+  if (!cur) body.innerHTML = `<div class="ov-empty"><span class="ck">${ovIc('check')}</span><b>${ovEsc(ot('caught'))}</b><small>${ovEsc(ot('caughtSub'))}</small></div>`;
+  else if (cur.up) {
+    body.innerHTML = `<div class="t"><span class="av">${ovIc('up')}</span><div><b>PhoneBox ${ovEsc(cur.up)}</b><small>${ovEsc(ot('upSub'))}</small></div></div>`
+      + `<div class="ov-num">v${ovEsc(cur.up)}</div><div class="ov-note">${ovEsc(ot('upNote'))}</div>`
+      + `<div class="ov-as"><span>${ovEsc(ot('reqTo'))}</span><span>${ovIc('users')}${ovEsc(ot('you'))}</span></div>`;
+  } else {
+    const s = ovPageStats(cur.p), types = [...new Set((cur.p.widgets || []).map((w) => w.type))].slice(0, 3).join(', ');
+    body.innerHTML = `<div class="t"><span class="av">${ovEsc(cur.p.icon || '▫')}</span><div><b>${ovEsc(cur.p.title || cur.p.id)}</b><small>${ovEsc(types || '—')}</small></div></div>`
+      + `<div class="ov-num">${s.n}<small>${ovEsc(ot('heroU'))}</small></div><div class="ov-note">${ovEsc(ot('note'))}</div>`
+      + `<div class="ov-as"><span>${ovEsc(ot('reqTo'))}</span><span>${ovIc('phone')}${ovEsc(phones.length === 1 ? ovPhoneName(phones[0]) : ot('allPhones'))}</span></div>`;
+  }
+  $('ovYes').textContent = cur?.up ? ot('review') : ot('enable'); $('ovNo').textContent = ot('dismiss');
+  $('ovBtns').hidden = !cur;
+  $('ovAll').firstChild.textContent = ot('req', wait.length) + ' ';
+  $('ovAll').hidden = !wait.length;
+  ov.cur = cur;
+  // recent
+  T('ovReK', ot('recent')); $('ovReAll').firstChild.textContent = ot('viewAll') + ' ';
+  const cols2 = ot('cols2'), W2 = [18, 24, 28, 15, 15];
+  $('ovReHead').innerHTML = cols2.map((c, i) => `<th style="width:${W2[i]}%"${i === 3 ? ' class="r"' : ''}>${ovEsc(c)}</th>`).join('');
+  ovLog();
+}
+function ovLog() {
+  const rows = ov.log.slice(0, 5);
+  $('ovReBody').innerHTML = rows.length ? rows.map((r) => `<tr><td class="n">${ovEsc(r.t)}</td><td><div class="who"><span class="ov-ico">${ovIc(r.ic)}</span><span>${ovEsc(r.src)}</span></div></td><td${ovTitle(r.msg)}>${ovEsc(r.msg)}</td><td class="r n">${ovEsc(r.v || '—')}</td><td><span class="ov-st">${ovEsc(ot('done'))}</span></td></tr>`).join('')
+    : `<tr><td colspan="5" style="color:var(--text-muted)">${ovEsc(ot('waiting'))}</td></tr>`;
+}
+function ovNote(src, msg, ic = 'clock', v = '') {
+  const t = new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit', second: '2-digit' });
+  if (ov.log[0] && ov.log[0].msg === msg) return;
+  ov.log.unshift({ t, src, msg, ic, v }); ov.log.length = Math.min(ov.log.length, 20);
+  if ($('ovReBody')) ovLog();
+}
+function ovChart() {
+  const box = $('ovBars'); if (!box) return;
+  const s = ov.cpu.slice(-OV_BARS);
+  const pad = OV_BARS - s.length;
+  const vals = [...Array(pad).fill(null), ...s];
+  if (box.children.length !== OV_BARS) {
+    box.replaceChildren(...vals.map((_, i) => { const b = h('b'); b.dataset.i = i; return b; }));
+  }
+  const top = Math.max(10, Math.ceil(Math.max(0, ...s.map((x) => x.v)) / 10) * 10);
+  $('ovY1').textContent = String(top); $('ovY2').textContent = String(top / 2);
+  vals.forEach((x, i) => {
+    const b = box.children[i];
+    b.style.height = x ? Math.max(4, x.v / top * 100) + '%' : '4%';
+    b.dataset.v = x ? String(x.v) : ''; b.dataset.t = x ? x.t : '';
+  });
+  const last = s[s.length - 1];
+  $('ovActN').innerHTML = last == null ? '—' : `${last.v.toFixed(1)}<small>%</small>`;
+  const xs = $('ovX').children, at = [0, 7, 14, 21];
+  at.forEach((k, j) => { xs[j].textContent = vals[k]?.t || ''; xs[j].className = j === 2 ? 'on' : ''; });
+  T_hot(ov.hot < 0 ? OV_BARS - 1 : ov.hot);
+}
+function T_hot(i) {
+  const box = $('ovBars'), tip = $('ovTip'); if (!box || !tip) return;
+  [...box.children].forEach((b, k) => b.classList.toggle('hot', k === i));
+  const b = box.children[i];
+  if (!b || !b.dataset.v) { tip.hidden = true; return; }
+  tip.hidden = false;
+  tip.innerHTML = `${Number(b.dataset.v).toFixed(1)} %<em>${ovEsc(b.dataset.t)}</em>`;
+  tip.style.left = (box.offsetLeft + b.offsetLeft + b.offsetWidth / 2) + 'px';
+  tip.style.top = (box.offsetHeight - b.offsetHeight) + 'px';
+}
+async function ovTick() {
+  if (document.hidden) return;
+  try {
+    const [st, info, ph] = await Promise.all([fetch('/api/state').then((r) => r.json()), fetch('/api/info').then((r) => r.json()), fetch('/api/phones').then((r) => r.json())]);
+    const was = ov.info?.connected;
+    ov.state = st; ov.info = info; ov.phones = Array.isArray(ph) ? ph : [];
+    if (typeof st.pc?.cpu === 'number') ov.cpu.push({ v: st.pc.cpu, t: new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit', second: '2-digit' }) });
+    if (ov.cpu.length > OV_BARS * 2) ov.cpu.splice(0, ov.cpu.length - OV_BARS);
+    if (was !== undefined && was !== info.connected) ovNote(ot('ev'), info.connected ? `Phone connected (${info.via || ''})` : 'Phone disconnected', 'phone', st.ping?.ms != null ? st.ping.ms + ' ms' : '');
+    for (const e of st.events || []) ovNote(ot('ev'), String(e.title || e.text || e.kind || e.type || 'Event'), 'zap');
+    const mine = JSON.stringify([info.connected, ov.phones.length, info.devices?.length]);
+    if (mine !== ov.sig) { ov.sig = mine; ovStatic(); }
+    ovFoot();
+    ovChart();
+  } catch (_) { /* the agent restarts now and then: the next tick tries again */ }
+}
+function ovFoot() {
+  const p = ov.phones?.[0];
+  const name = p ? ovPhoneName(p) : ot('noPhone');
+  const e = $('sideMeName'); if (!e) return;
+  e.textContent = name;
+  $('sideMeSub').textContent = p ? `${ot('via')} ${p.via || 'USB'}${p.viewport ? ` · ${p.viewport.width}×${p.viewport.height}` : ''}` : (ov.state?.host || '');
+  $('sideMeAv').textContent = name.split(/\s+/).map((w) => w[0]).join('').slice(0, 2).toUpperCase();
+  $('sideWsName').textContent = ov.state?.host || ot('pc');
+  $('sideHelp').lastChild.textContent = ot('help'); $('sideSet').lastChild.textContent = ot('settings');
+}
+function renderOverview() { if ($('ovGrid')) { ovStatic(); ovFoot(); ovChart(); } }
+function ovSwap(fn) { const r = $('ovReq'); r.classList.add('sw'); setTimeout(() => { fn(); r.classList.remove('sw'); }, 200); }
+function bindOverview() {
+  $('ovPrev').addEventListener('click', () => ovSwap(() => { ov.req = Math.max(0, ov.req - 1); ovStatic(); }));
+  $('ovNext').addEventListener('click', () => ovSwap(() => { ov.req++; ovStatic(); }));
+  $('ovYes').addEventListener('click', () => {
+    if (!ov.cur) return;
+    if (ov.cur.up) { $('updChangelog')?.click(); return; }
+    const p = cfg.pages[ov.cur.i];
+    ovSwap(() => { p.enabled = true; renderPages(); changed(); ovNote(ot('ev'), `${p.title}: ${ot('active')}`, 'shield'); ovStatic(); });
+  });
+  $('ovNo').addEventListener('click', () => { if (ov.cur) ovSwap(() => { ov.dismissed.add(ov.cur.up ? 'up:' + ov.cur.up : ov.cur.p.id); ovStatic(); }); });
+  $('ovAll').addEventListener('click', () => { location.hash = '#pages'; });
+  $('ovPgAll').addEventListener('click', () => { location.hash = '#pages'; });
+  $('ovReAll').addEventListener('click', () => { location.hash = '#webhooks'; });
+  $('ovPhGo').addEventListener('click', () => { location.hash = '#s/system'; });
+  $('ovRuGo').addEventListener('click', () => { location.hash = '#pages'; });
+  $('ovPgBody').addEventListener('click', (e) => {
+    const r = e.target.closest('tr[data-i]'); if (!r) return;
+    selPage = Number(r.dataset.i); renderPages(); location.hash = '#pages';
+  });
+  $('ovBars').addEventListener('mousemove', (e) => { const b = e.target.closest('b'); if (b) { ov.hot = Number(b.dataset.i); T_hot(ov.hot); } });
+  $('ovBars').addEventListener('mouseleave', () => { ov.hot = -1; T_hot(OV_BARS - 1); });
+  $('hdrAdd').addEventListener('click', () => openTemplates(null));
+  $('hdrMenu').addEventListener('click', () => document.body.classList.toggle('nav-open'));
+  $('nav').addEventListener('click', (e) => { if (e.target.closest('a, .side-ws, .sf, .side-me')) document.body.classList.remove('nav-open'); });
+  document.addEventListener('keydown', (e) => { if (e.key === 'Escape') document.body.classList.remove('nav-open'); });
+  $('sideWs').addEventListener('click', () => { location.hash = '#s/system'; });
+  $('sideMe').addEventListener('click', () => { location.hash = '#s/system'; });
+  $('sideSet').addEventListener('click', () => { location.hash = '#general'; });
+  $('sideHelp').addEventListener('click', () => $('updChangelog')?.click());
+  ovTick(); setInterval(ovTick, 3000);
+  ovNote(ot('ev'), 'Settings opened', 'settings');
+}
+
 /* ---------- the settings index ---------- */
 // The index groups the General cards by the `data-area` each one declares. `layout` is not a card area: its rows are
 // the Pages, Shortcuts and Rules editors, which stay their own sections.
@@ -5868,7 +6441,7 @@ const AREAS = [
   { id: 'ai', key: 's.area.ai' },
   { id: 'system', key: 's.area.system' },
 ];
-const LAYOUT_ROWS = ['pages', 'shortcuts', 'rules'];
+const LAYOUT_ROWS = ['overview', 'pages', 'shortcuts', 'rules'];
 // Kept reachable from the index: these are not areas, and their links are what old bookmarks and the tests use.
 const LEGACY_ROWS = ['webhooks', 'general', 'advanced'];
 const INDEX_COLLAPSED_KEY = 'pb-settings-index-collapsed';
@@ -5880,6 +6453,7 @@ try {
   const stored = JSON.parse(localStorage.getItem(INDEX_COLLAPSED_KEY) || '[]');
   if (Array.isArray(stored)) for (const id of stored) if (typeof id === 'string') collapsedIndexGroups.add(id);
 } catch (_) {}
+try { if (localStorage.getItem(INDEX_COLLAPSED_KEY) === null) for (const a of AREAS) if (a.id !== 'layout') collapsedIndexGroups.add(a.id); } catch (_) {}
 
 function setIndexCollapsed(id, collapsed) {
   if (collapsed) collapsedIndexGroups.add(id); else collapsedIndexGroups.delete(id);
@@ -5915,12 +6489,17 @@ function statusText(card) {
   return String(value);
 }
 function refreshIndexStatus() {
+  const counts = { pages: cfg?.pages?.length, shortcuts: cfg?.shortcuts?.length, rules: cfg?.rules?.length };
+  for (const a of document.querySelectorAll('#nav a[data-section]')) {
+    const st = a.querySelector('.st'), n = counts[a.dataset.section];
+    if (st) st.textContent = n ? String(n) : '';
+  }
   for (const a of document.querySelectorAll('#nav a[data-slug]')) {
     const card = cardBySlug(a.dataset.slug);
     // the same cards loadInfo hides per system keep their row out: `hidden` for two, an inline display for the third
     a.classList.toggle('idx-off', !card || card.hidden || card.style.display === 'none');
     const st = a.querySelector('.st');
-    if (st) st.textContent = statusText(card);
+    if (st) { st.textContent = statusText(card); st.classList.toggle('is-on', !!cfg && !!card?.dataset.status && getPath(cfg, card.dataset.status) === true); }
   }
   filterIndex($('idxFilter')?.value || ''); // a value that just changed can decide whether its row still matches
 }
@@ -5929,8 +6508,8 @@ function areaTitle(id) { const area = AREAS.find((a) => a.id === id); return are
 
 // #s/<area>/<setting> is one setting, #s/<area> its first one, and every other hash a whole section (as before)
 function currentRoute() {
-  const parts = (location.hash || '#pages').slice(1).split('/').filter(Boolean);
-  if (parts[0] !== 's') return { legacy: parts[0] || 'pages', area: '', slug: '' };
+  const parts = (location.hash || '#overview').slice(1).split('/').filter(Boolean);
+  if (parts[0] !== 's') return { legacy: parts[0] || 'overview', area: '', slug: '' };
   const here = (c) => !c.hidden && c.style.display !== 'none';
   // an area or a setting this build does not have, or one only another system has, opens what is here instead of an
   // empty pane: a stale bookmark and a typed address behave the same as one the page still knows
@@ -5977,7 +6556,7 @@ function buildIndex({ keepView = false } = {}) {
   for (const area of AREAS) {
     const { group, items } = indexGroup(area.id, t(area.key));
     if (area.id === 'layout') {
-      for (const id of LAYOUT_ROWS) items.append(indexRow('#' + id, '', t('s.nav.' + id)));
+      for (const id of LAYOUT_ROWS) items.append(indexRow('#' + id, '', id === 'overview' ? ot('title') : t('s.nav.' + id)));
     } else {
       for (const card of generalCards().filter((c) => c.dataset.area === area.id)) {
         items.append(indexRow('#s/' + area.id + '/' + card.dataset.slug, card.dataset.slug, cardTitle(card)));
@@ -6015,7 +6594,7 @@ function applyFocus(route, keepFocus) {
 
 function markIndex({ reveal = true } = {}) {
   const r = currentRoute();
-  const open = !r.legacy && r.area !== 'layout' ? r.slug : (r.legacy || 'pages');
+  const open = !r.legacy && r.area !== 'layout' ? r.slug : (r.legacy || 'overview');
   let row = null;
   document.querySelectorAll('#nav a').forEach((a) => {
     const current = r.legacy || r.area === 'layout' ? a.dataset.section === open : a.dataset.slug === open;
@@ -6086,12 +6665,12 @@ function bindIndex() {
 function route({ keepView = false } = {}) {
   const r = currentRoute();
   const focused = !r.legacy && r.area !== 'layout';
-  const id = r.legacy || (focused ? 'general' : 'pages');
+  const id = r.legacy || (focused ? 'general' : 'overview');
   document.querySelectorAll('section').forEach((s) => s.classList.toggle('on', s.id === id));
   applyFocus(focused ? r : null, keepView);
   markIndex({ reveal: !keepView });
   if (id === 'webhooks') loadPushed();
-  if (focused && !keepView) window.scrollTo(0, 0);
+  if (!keepView) window.scrollTo(0, 0);
   fitLeads();
 }
 window.addEventListener('hashchange', () => route());
@@ -6104,6 +6683,7 @@ window.addEventListener('resize', measureHeader);
 // the header grows on its own too: its buttons appear and its words change with the language
 if (window.ResizeObserver && $('hdr')) new ResizeObserver(measureHeader).observe($('hdr'));
 bindIndex();
+bindOverview();
 applyLanguageUi(window.PhoneBoxI18n?.getPref() || 'auto');
 buildIndex();
 route();

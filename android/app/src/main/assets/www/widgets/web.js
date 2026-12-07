@@ -1,4 +1,4 @@
-import { $, API, I18n, LOCALE, PANEL_HEADERS, ago, api, h, haptic, icon, safeFetch, sizeCanvas, store, t, tick, toast, tp } from '../main.js';
+import { $, API, I18n, en, LOCALE, PANEL_HEADERS, ago, api, h, haptic, icon, safeFetch, sizeCanvas, store, t, tick, toast, tp } from '../main.js';
 import { W } from '../registry.js';
 import { cached, every, fmtNum, lines, pctSpan, sparkLine } from './helpers.js';
 
@@ -49,6 +49,17 @@ W.feeds = {
     const onlyCat = String(o.category || '').trim().toLowerCase();
     const showSource = o.showSource !== false, showTime = o.showTime !== false;
     const lineCount = ['2', '3'].includes(String(o.lines)) ? +o.lines : 1;
+    const cards = o.cards === true;
+    // a headline's picture comes from the PC (the phone has no internet): fetched once, kept as a blob address
+    const pics = new Map();
+    const picOf = (id) => {
+      if (!pics.has(id)) {
+        if (pics.size > 40) { pics.forEach((p) => p.then((u) => u && URL.revokeObjectURL(u))); pics.clear(); }
+        pics.set(id, fetch(`${API}/feeds/image/${encodeURIComponent(id)}`, { cache: 'force-cache', headers: PANEL_HEADERS })
+          .then((r) => (r.ok ? r.blob() : null)).then((b) => (b ? URL.createObjectURL(b) : null)).catch(() => null));
+      }
+      return pics.get(id);
+    };
     const list = h('div', 'fd-list', h('div', 'empty', t('w.loading')));
     if (lineCount > 1) { list.classList.add('wrap'); list.style.setProperty('--fl', lineCount); }
     const sub = h('span', 'w-sub', '');
@@ -74,11 +85,15 @@ W.feeds = {
       finally { clearTimeout(timer); busy = null; }
     };
     const render = () => {
-      const items = (data?.items || []).filter((i) => {
+      const all = (data?.items || []).filter((i) => {
         if (only && i.source.toLowerCase() !== only) return false;
         if (onlyCat && (i.category || '').toLowerCase() !== onlyCat) return false;
         return true;
-      }).slice(0, FEEDS_SHOWN);
+      });
+      // photo cards: 3 columns x 2 rows, the newest headlines that have a picture (any headline when too few do)
+      const withPic = all.filter((i) => i.hasImage);
+      const items = cards ? (withPic.length >= 6 ? withPic : all).slice(0, 6) : all.slice(0, FEEDS_SHOWN);
+      list.classList.toggle('cards', cards);
       const canOpen = o.open === true && !!data?.canOpen;
       const read = feedsRead();
       const key = JSON.stringify([!!data, canOpen, items.map((i) => i.id + (read.has(i.id) ? '.' : '')), data?.errors, Math.floor(Date.now() / 60_000)]);
@@ -98,6 +113,13 @@ W.feeds = {
       list.replaceChildren(...items.map((it) => {
         const meta = [showSource ? it.source : '', showTime && it.published ? ago(it.published) : ''].filter(Boolean).join(' · ');
         const link = it.openable && canOpen;
+        if (cards) {
+          const ph = h('div', 'fd-ph');
+          if (it.hasImage) picOf(it.id).then((u) => { if (u) ph.style.backgroundImage = `url("${u}")`; });
+          const card = h('div', 'fd-c' + (link ? ' link' : ''), ph, h('div', 'fd-ct', h('div', 'fd-t', it.title), meta ? h('div', 'fd-m', meta) : null));
+          card.onclick = () => open(it);
+          return card;
+        }
         const row = h('div', 'fd-i' + (link ? ' link' + (read.has(it.id) ? ' read' : '') : ''), h('div', 'fd-t', it.title), meta ? h('div', 'fd-m', meta) : null);
         row.onclick = () => open(it);
         return row;
@@ -150,20 +172,67 @@ W.crypto = {
   create(box, { o }) {
     const coins = lines(o.coins, ['bitcoin', 'ethereum', 'solana']).map((s) => s.toLowerCase()).slice(0, 8);
     const cur = (o.currency || 'usd').toLowerCase();
-    const list = h('div', 'fx-list', h('div', 'empty', t('w.loading')));
-    box.append(h('div', 'w-title', tp('Crypto'), h('span', 'w-sub', cur.toUpperCase() + ' · 24 h · 7 d')), list);
+    // "top" asks CoinGecko for the biggest coins by market cap (no key) and shows them a few rows at a time, rotating
+    const top = Math.max(0, Math.min(50, Math.floor(+o.top || 0)));
+    const perPage = Math.max(3, Math.min(10, Math.floor(+o.perPage || 5)));
+    const rotateMs = Math.max(0, Math.min(120, +o.rotate || 0)) * 1000;
+    const sub = h('span', 'w-sub', cur.toUpperCase() + ' · 24 h · 7 d');
+    const big = perPage <= 4; // few rows: a big ticker and a big price each, no line
+    const list = h('div', 'fx-list cr-list' + (big ? ' big' : ''), h('div', 'empty', t('w.loading')));
+    box.append(h('div', 'w-title', top ? t('w.crypto.top', { n: top }) : tp('Crypto'), sub), list);
+    let data = null, shown = -1, since = Date.now();
+    // the Share Market card of the "Windows 12 - Imagined" Feed: a badge, ticker and name, the week's line, price and change;
+    // the coins stay in the order the options list them
+    const money = (v) => {
+      try { return v.toLocaleString(LOCALE, { style: 'currency', currency: cur.toUpperCase(), currencyDisplay: 'narrowSymbol', maximumFractionDigits: v >= 100 ? 0 : v >= 1 ? 2 : 4 }); }
+      catch (_) { return fmtNum(v); }
+    };
+    const rowOf = (c, rank) => {
+      const cv = big ? '' : h('canvas', 'fx-sp');
+      if (cv) requestAnimationFrame(() => sparkLine(cv, c.sparkline_in_7d?.price || [], (c.price_change_percentage_24h ?? 0) >= 0 ? '#6ccb5f' : '#ff99a4'));
+      return h('div', 'fx-i cr-i', h('span', 'cr-badge', top ? String(rank) : (c.symbol || '?').slice(0, 1).toUpperCase()),
+        h('span', 'cr-id', h('b', null, (c.symbol || '').toUpperCase()), h('small', null, c.name || '')), cv,
+        h('span', 'cr-pv', h('b', money(c.current_price).length > 9 ? 'long' : null, money(c.current_price)), pctSpan(c.price_change_percentage_24h ?? 0)));
+    };
+    const pages = () => Math.max(1, Math.ceil(data.length / perPage));
+    const draw = (page) => {
+      if (!data?.length) return;
+      const slide = shown !== -1 && page !== shown && !!list.querySelector('.cr-i');
+      shown = page;
+      const from = top ? page * perPage : 0;
+      const rows = top ? data.slice(from, from + perPage) : data;
+      const fill = () => {
+        if (shown !== page) return;
+        list.replaceChildren(...rows.map((c, i) => rowOf(c, from + i + 1)));
+        if (top) sub.textContent = `${from + 1}-${from + rows.length} / ${data.length}`;
+        // the new rows glide in from the right, one after the other (transform and opacity only)
+        if (slide) [...list.children].forEach((r, i) => r.animate?.([{ opacity: 0, transform: 'translateX(40px)' }, { opacity: 1, transform: 'none' }], { duration: 380, delay: i * 40, easing: 'cubic-bezier(0.16, 1, 0.3, 1)', fill: 'backwards' }));
+      };
+      if (!slide) return fill();
+      // the old rows leave to the left first, a bit quicker than the entry
+      const olds = [...list.children].map((r, i) => r.animate?.([{ opacity: 1, transform: 'none' }, { opacity: 0, transform: 'translateX(-40px)' }], { duration: 180, delay: i * 25, easing: 'cubic-bezier(0.4, 0, 1, 1)', fill: 'forwards' })).filter(Boolean);
+      if (!olds.length) return fill();
+      setTimeout(fill, 180 + (olds.length - 1) * 25);
+    };
+    const url = top
+      ? `https://api.coingecko.com/api/v3/coins/markets?vs_currency=${cur}&order=market_cap_desc&per_page=${Math.min(100, top * 3)}&page=1&sparkline=true&price_change_percentage=24h`
+      : `https://api.coingecko.com/api/v3/coins/markets?vs_currency=${cur}&ids=${coins.join(',')}&sparkline=true&price_change_percentage=24h`;
     const load = every(5 * 60_000, async () => {
       try {
-        const d = await cached(`cg:${cur}:${coins}`, `https://api.coingecko.com/api/v3/coins/markets?vs_currency=${cur}&ids=${coins.join(',')}&sparkline=true&price_change_percentage=24h`, 5 * 60_000);
-        list.replaceChildren(...d.map((c) => {
-          const cv = h('canvas', 'fx-sp');
-          const series = c.sparkline_in_7d?.price || [];
-          requestAnimationFrame(() => sparkLine(cv, series, (c.price_change_percentage_24h ?? 0) >= 0 ? '#22c55e' : '#ef4444'));
-          return h('div', 'fx-i', h('b', null, (c.symbol || '').toUpperCase()), h('span', 'fx-v', fmtNum(c.current_price)), pctSpan(c.price_change_percentage_24h ?? 0), cv);
-        }));
+        const d = await cached(`cg:${cur}:${top ? 'top' + top * 3 : coins}`, url, 5 * 60_000);
+        // the top keeps real coins only: no stablecoin, wrapped or staked token, tokenised gold, fund or loan
+        const fake = (c) => /usd|dollar|heloc|gold|fund|treasury|wrapped|staked|bridged|yield|tokenized/.test(c.id) || /^(dai|usdt|usdc)$/.test(c.symbol) || (c.current_price > 0.9 && c.current_price < 1.2 && Math.abs(c.price_change_percentage_24h ?? 0) < 0.6);
+        data = top ? d.filter((c) => !fake(c)).slice(0, top) : d.sort((a, b) => coins.indexOf(a.id) - coins.indexOf(b.id));
+        draw(Math.min(Math.max(shown, 0), pages() - 1));
       } catch (_) { list.replaceChildren(h('div', 'empty', t('w.pricesUnavailable'))); return false; }
     });
-    return { update: load };
+    return {
+      update() {
+        load();
+        // one change of rows every `rotate` seconds, driven by the clock tick: no timer or animation of its own
+        if (top && rotateMs && data && pages() > 1 && Date.now() - since >= rotateMs) { since = Date.now(); draw((shown + 1) % pages()); }
+      },
+    };
   },
 };
 

@@ -113,7 +113,7 @@ public sealed class UpdateService(ConfigStore cfg, AdbReverse adb, IHostApplicat
                 // a failed check (GitHub answering 504 now and then) is retried soon instead of in 6 hours
                 nextCheck = DateTime.UtcNow + (_error?.StartsWith("Update check failed") == true ? TimeSpan.FromMinutes(15) : TimeSpan.FromHours(6));
             }
-            if (cfg.Get().Updates.Auto) await ApplyAsync(ct, automatic: true);
+            // LeSSDeck: upstream releases are only announced (see /api/update/apply), never installed on their own
             await Task.Delay(TimeSpan.FromMinutes(1), ct);
         }
     }
@@ -334,13 +334,13 @@ public sealed class UpdateService(ConfigStore cfg, AdbReverse adb, IHostApplicat
                 if (installed == false && AppInstalledOn(dump) == true)
                 {
                     withoutApp.Add(serial);
-                    SkipOnce(serial, $"the PhoneBox app is installed only in another Android user or profile, not for user {user}; it is left alone");
+                    SkipOnce(serial, $"the LeSSDeck app is installed only in another Android user or profile, not for user {user}; it is left alone");
                     continue;
                 }
                 if (installed == false)
                 {
                     withoutApp.Add(serial);
-                    SkipOnce(serial, "the PhoneBox app is not installed there, and an update never installs it (Settings › General › Install the phone app does)");
+                    SkipOnce(serial, "the LeSSDeck app is not installed there, and an update never installs it (Settings › General › Install the phone app does)");
                     continue;
                 }
                 // updated another way meanwhile (by hand, or from a store): nothing to install, and no retry left (#353)

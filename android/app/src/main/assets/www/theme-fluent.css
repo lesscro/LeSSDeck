@@ -11,6 +11,7 @@
    fonts/). Only its Regular, Semibold and Bold faces ship: the lighter ones have digits of uneven width, and the clock
    would move with its seconds. It covers Latin only, so the other scripts keep the panel's own fonts. */
 
+@font-face { font-family: "PB Selawik"; src: url("fonts/selawkl.ttf") format("truetype"); font-weight: 300; font-display: swap; unicode-range: U+0000-00FF, U+0100-017F, U+0192, U+0218-021B, U+0237, U+02C6-02C7, U+02D8-02DD, U+0300-0336, U+1E80-1E85, U+1EF2-1EF3, U+2013-2014, U+2018-201A, U+201C-201E, U+2020-2022, U+2026, U+2030, U+2039-203A, U+20AC, U+2122; }
 @font-face { font-family: "PB Selawik"; src: url("fonts/selawk.ttf") format("truetype"); font-weight: 400; font-display: swap; unicode-range: U+0000-00FF, U+0100-017F, U+0192, U+0218-021B, U+0237, U+02C6-02C7, U+02D8-02DD, U+0300-0336, U+1E80-1E85, U+1EF2-1EF3, U+2013-2014, U+2018-201A, U+201C-201E, U+2020-2022, U+2026, U+2030, U+2039-203A, U+20AC, U+2122; }
 @font-face { font-family: "PB Selawik"; src: url("fonts/selawksb.ttf") format("truetype"); font-weight: 600; font-display: swap; unicode-range: U+0000-00FF, U+0100-017F, U+0192, U+0218-021B, U+0237, U+02C6-02C7, U+02D8-02DD, U+0300-0336, U+1E80-1E85, U+1EF2-1EF3, U+2013-2014, U+2018-201A, U+201C-201E, U+2020-2022, U+2026, U+2030, U+2039-203A, U+20AC, U+2122; }
 @font-face { font-family: "PB Selawik"; src: url("fonts/selawkb.ttf") format("truetype"); font-weight: 700; font-display: swap; unicode-range: U+0000-00FF, U+0100-017F, U+0192, U+0218-021B, U+0237, U+02C6-02C7, U+02D8-02DD, U+0300-0336, U+1E80-1E85, U+1EF2-1EF3, U+2013-2014, U+2018-201A, U+201C-201E, U+2020-2022, U+2026, U+2030, U+2039-203A, U+20AC, U+2122; }
@@ -191,3 +192,56 @@ html[data-theme="fluent"] body:not(.has-wallpaper) .page.has-glass::before {
     radial-gradient(50% 60% at 84% 92%, rgba(76, 194, 255, .1), transparent 70%),
     var(--bg);
 }
+
+/* ---------- the taskbar as Windows 11's: icons only (no names), the weather at its left and the time and date at its
+   right, shown off the home page ---------- */
+html[data-theme="fluent"] #dots.pagebar .dot-nm { display: none; }
+html[data-theme="fluent"] #dots.pagebar .dot { padding: 0 14px; }
+html[data-theme="fluent"] #tbWx,
+html[data-theme="fluent"] #tbClock { display: none; position: fixed; bottom: 0; height: var(--pb-h, 52px); z-index: 7; align-items: center; pointer-events: none; color: var(--text); }
+html[data-theme="fluent"] body.tb-info #tbWx { display: flex; left: 22px; gap: 12px; }
+html[data-theme="fluent"] body.tb-info #tbClock { display: flex; right: 22px; flex-direction: column; justify-content: center; align-items: flex-end; gap: 1px; text-align: right; }
+html[data-theme="fluent"] #tbWx .tb-ic { display: inline-flex; font-size: 26px; line-height: 1; }
+html[data-theme="fluent"] #tbWx .tb-ic img, html[data-theme="fluent"] #tbWx .tb-ic svg { width: 30px; height: 30px; }
+html[data-theme="fluent"] #tbWx .tb-t { display: flex; flex-direction: column; line-height: 1.15; }
+html[data-theme="fluent"] #tbWx b, html[data-theme="fluent"] #tbClock b { font-weight: 600; font-size: 15px; font-variant-numeric: tabular-nums; }
+html[data-theme="fluent"] #tbWx small, html[data-theme="fluent"] #tbClock small { font-size: 12.5px; color: var(--muted); font-variant-numeric: tabular-nums; }
+
+/* ---------- media: Windows' Now Playing. The cover stands on a field of its own colour that fades to black, the title
+   under it, the position bar with its times at both ends, and a dark transport bar: previous, a ringed play button, next,
+   and the volume at the right ---------- */
+html[data-theme="fluent"] body.has-wallpaper .w-media.card::before { background-image: none !important; }
+html[data-theme="fluent"] .w-media.card {
+  padding: 0; gap: 0; overflow: hidden;
+  background: linear-gradient(180deg, rgba(var(--ambient), .8) 0%, rgba(var(--ambient), .35) 55%, rgba(var(--ambient), 0) 100%), #0b0b0f !important;
+  border-color: rgba(255, 255, 255, .12) !important;
+}
+html[data-theme="fluent"] .w-media .m-top { flex-direction: column; align-items: center; justify-content: center; gap: 0; position: relative; padding: clamp(10px, 3cqh, 18px) 24px 0; }
+html[data-theme="fluent"] .w-media .art-wrap { flex: 1 1 0; min-height: 0; height: auto; max-height: none; border-radius: clamp(12px, 3cqh, 20px); box-shadow: 0 18px 44px rgba(0, 0, 0, .5); }
+html[data-theme="fluent"] .w-media .m-text { display: contents; }
+html[data-theme="fluent"] .w-media .m-top::after { content: ""; position: absolute; left: 0; right: 0; bottom: 0; height: 36%; background: linear-gradient(to bottom, rgba(0, 0, 0, 0), rgba(0, 0, 0, .6)); pointer-events: none; }
+html[data-theme="fluent"] .w-media :is(.m-title, .m-artist) { position: absolute; left: 0; right: 0; z-index: 1; padding: 0 24px; text-align: center; text-shadow: 0 2px 14px rgba(0, 0, 0, .6); }
+html[data-theme="fluent"] .w-media .m-title { bottom: clamp(34px, 11cqh, 56px); display: block; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+html[data-theme="fluent"] .w-media .m-artist { bottom: 10px; }
+html[data-theme="fluent"] .w-media .m-title { font-size: clamp(20px, 8cqh, 40px); font-weight: 600; -webkit-line-clamp: 1; }
+html[data-theme="fluent"] .w-media .m-artist { font-size: clamp(13px, 5cqh, 22px); color: rgba(255, 255, 255, .72); }
+html[data-theme="fluent"] .w-media .m-app { position: absolute; z-index: 1; top: 14px; left: 18px; text-transform: none; letter-spacing: 0; font-size: 15px; padding: 7px 16px; border-radius: 8px; background: rgba(255, 255, 255, .14); color: #fff; }
+html[data-theme="fluent"] .w-media .m-progress { display: flex; align-items: center; gap: 16px; padding: 10px 26px 12px; }
+html[data-theme="fluent"] .w-media .bar { flex: 1; min-width: 0; }
+html[data-theme="fluent"] .w-media .times { display: contents; }
+html[data-theme="fluent"] .w-media .m-pos { order: -1; }
+html[data-theme="fluent"] .w-media .m-pos, html[data-theme="fluent"] .w-media .m-dur { font-size: 14px; color: #fff; font-variant-numeric: tabular-nums; }
+html[data-theme="fluent"] .w-media .fill { background: var(--accent); }
+html[data-theme="fluent"] .w-media .fill::after { width: 18px; height: 18px; top: -7px; right: -9px; background: var(--accent); border: 3px solid #fff; box-sizing: border-box; box-shadow: 0 1px 4px rgba(0, 0, 0, .4); }
+html[data-theme="fluent"] .w-media .m-controls { position: relative; justify-content: center; gap: 34px; padding: 8px 26px; background: rgba(8, 8, 12, .78); }
+html[data-theme="fluent"] .w-media .m-controls .ic { background: transparent; color: #fff; }
+html[data-theme="fluent"] .w-media .m-controls .ic:active { background: rgba(255, 255, 255, .12); }
+html[data-theme="fluent"] .w-media .m-controls .ic { width: 46px; height: 46px; }
+html[data-theme="fluent"] .w-media .m-controls .ic svg { width: 24px; height: 24px; }
+html[data-theme="fluent"] .w-media .m-controls .ic.play { width: 56px; height: 56px; border: 3px solid transparent; background: linear-gradient(#0b0b0f, #0b0b0f) padding-box, linear-gradient(135deg, #ff9d4d, #b25cff 55%, #4ea6ff) border-box; }
+html[data-theme="fluent"] .w-media .m-controls .ic.play svg { width: 22px; height: 22px; }
+html[data-theme="fluent"] .w-media .vol { position: absolute; right: 26px; top: 50%; transform: translateY(-50%); width: 30%; margin: 0; }
+html[data-theme="fluent"] .w-media .vol .ic.sm { width: 40px; height: 40px; }
+html[data-theme="fluent"] .w-media .vol .ic.sm svg { width: 22px; height: 22px; }
+html[data-theme="fluent"] .w-media .vol-val { color: rgba(255, 255, 255, .8); font-size: 13px; }
+html[data-theme="fluent"] .w-media .volr::-webkit-slider-runnable-track { background: linear-gradient(to right, #fff var(--p, 50%), rgba(255, 255, 255, .25) var(--p, 50%)); }

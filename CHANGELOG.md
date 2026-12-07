@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+**LeSSDeck 0.1.0** (fork of PhoneBox 0.10.13): Fluent theme with a taskbar-style page bar, News photo cards (9-minute refresh, tap opens the article on the PC), live area charts on the System page, AI sessions summary widget, Now Playing media card, wallpaper standby, automatic Wi-Fi ADB reconnection, a redesigned settings dashboard, update review instead of auto-update, and the visible name changed to LeSSDeck. See README.md.
+
 ## 0.10.13 — 2026-12-05
 
 **New widget:** OctoPrint printer, in the Web & data category: printers run by OctoPrint (OctoPi) on your network,

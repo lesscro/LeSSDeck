@@ -71,6 +71,12 @@ public static class AppPaths
     public static readonly string StartupShortcut =
         Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.Startup), AppName + ".lnk");
 
+    /// <summary>LeSSDeck is a fork of PhoneBox (MIT, by ersinkoc). <see cref="Version"/> stays the PhoneBox release this fork is
+    /// based on: the update check compares it with the upstream releases, so it moves only when upstream changes are merged.</summary>
+    public const string Brand = "LeSSDeck";
+    public const string ForkVersion = "0.1.0";
+    public const string UpstreamRepo = "ersinkoc/phonebox";
+
     public static string Version =>
         Assembly.GetExecutingAssembly().GetCustomAttribute<AssemblyInformationalVersionAttribute>()?.InformationalVersion.Split('+')[0]
         ?? "0.0.0";

@@ -12,23 +12,25 @@ using System.Xml.Linq;
 namespace PhoneBox.Agent;
 
 /// <summary>One headline. <see cref="Link"/> stays on this computer: the phone opens an item by its id.</summary>
-public sealed record FeedItem(string Id, string Title, string Source, long Published, [property: JsonIgnore] string? Link, string Category = "")
+public sealed record FeedItem(string Id, string Title, string Source, long Published, [property: JsonIgnore] string? Link, string Category = "", [property: JsonIgnore] string? Image = null)
 {
     public bool Openable => Link is not null;
+    /// <summary>The picture's address stays here too: the phone asks /api/feeds/image/{id} and gets the bytes.</summary>
+    public bool HasImage => Image is not null;
 }
 
 public sealed record FeedSnapshot(IReadOnlyList<FeedItem> Items, long Updated, IReadOnlyList<string> Errors);
 
 /// <summary>
 /// Headlines from the RSS and Atom feeds in <see cref="AgentConfig.Feeds"/>, for the Feeds widget. Each address is
-/// fetched at most every 15 minutes, and only while an enabled page shows a Feeds widget; /api/refresh does not
+/// fetched at most every 9 minutes, and only while an enabled page shows a Feeds widget; /api/refresh does not
 /// bypass that. The addresses stay on this computer (private feeds carry keys in them); the phone gets titles, the
 /// feed's name and times, and opens an article on this computer by its id.
 /// </summary>
 public sealed class FeedMonitor(ConfigStore config, ILogger<FeedMonitor> log) : BackgroundService
 {
     internal const string WidgetType = "feeds";
-    internal static readonly TimeSpan Interval = TimeSpan.FromMinutes(15);
+    internal static readonly TimeSpan Interval = TimeSpan.FromMinutes(9);
     private const int MaxPerFeed = 50, MaxItems = 200;
 
     private readonly Lock _gate = new();
@@ -143,6 +145,36 @@ public sealed class FeedMonitor(ConfigStore config, ILogger<FeedMonitor> log) : 
         var ordered = items.Select((it, i) => (it, i)).OrderByDescending(x => x.it.Published).ThenBy(x => x.i)
             .Select(x => x.it).Take(MaxItems).ToList();
         _snap = new(ordered, Now(), errors);
+    }
+
+    private readonly Dictionary<string, (byte[] Bytes, string Type)> _images = [];
+
+    /// <summary>The picture of a headline in the current list, fetched here (the phone has no internet) and kept for the next asks; null when there is none.</summary>
+    public async Task<(byte[] Bytes, string Type)?> ImageAsync(string? id, CancellationToken ct)
+    {
+        if (string.IsNullOrEmpty(id) || _snap.Items.FirstOrDefault(i => i.Id == id) is not { Image: { } url }) return null;
+        lock (_gate) if (_images.TryGetValue(id, out var hit)) return hit;
+        try
+        {
+            using var timeout = CancellationTokenSource.CreateLinkedTokenSource(ct);
+            timeout.CancelAfter(TimeSpan.FromSeconds(15));
+            var r = await FeedHttp.GetAsync(Client, url, null, null, timeout.Token);
+            if (r.Body is not { Length: > 16 } b) return null;
+            // by its first bytes, never by what the server says: only an image is ever handed on
+            var type = b[0] == 0xFF && b[1] == 0xD8 ? "image/jpeg" : b[0] == 0x89 && b[1] == 0x50 ? "image/png"
+                : b[0] == 0x52 && b[1] == 0x49 && b[8] == 0x57 ? "image/webp" : b[0] == 0x47 && b[1] == 0x49 ? "image/gif" : null;
+            if (type is null) return null;
+            lock (_gate)
+            {
+                if (_images.Count >= 80) _images.Clear();
+                _images[id] = (b, type);
+            }
+            return (b, type);
+        }
+        catch (Exception ex) when (ex is HttpRequestException or OperationCanceledException or IOException)
+        {
+            return null;
+        }
     }
 
     /// <summary>Opens a headline from the current list on this computer; returns an error message, or null when it worked.</summary>
@@ -359,10 +391,31 @@ internal static partial class FeedParser
             var date = atom
                 ? Child(e, "published")?.Value ?? Child(e, "updated")?.Value
                 : Child(e, "pubDate")?.Value ?? Child(e, "date")?.Value; // dc:date in RSS 1.0
-            list.Add(new FeedItem(IdOf(feedKey, key!), title, "", ParseDate(date), link));
+            list.Add(new FeedItem(IdOf(feedKey, key!), title, "", ParseDate(date), link, Image: ImageOf(e, baseUri)));
             if (list.Count >= max) break;
         }
         return list;
+    }
+
+    /// <summary>The widest picture an item names: media:thumbnail / media:content, an image enclosure, or Atom's rel="enclosure".</summary>
+    private static string? ImageOf(XElement e, Uri baseUri)
+    {
+        string? best = null;
+        var bestWidth = -1;
+        foreach (var c in e.Elements())
+        {
+            var name = c.Name.LocalName;
+            var url = name == "link" ? ((string?)c.Attribute("rel") == "enclosure" ? c.Attribute("href")?.Value : null) : c.Attribute("url")?.Value;
+            if (url is null || name is not ("thumbnail" or "content" or "enclosure" or "link")) continue;
+            var type = (string?)c.Attribute("type") ?? "";
+            var medium = (string?)c.Attribute("medium") ?? "";
+            var isImage = name == "thumbnail" || type.StartsWith("image/", StringComparison.OrdinalIgnoreCase)
+                || medium == "image" || (type.Length == 0 && medium.Length == 0 && Regex.IsMatch(url, @"\.(jpe?g|png|webp)(\?|$)", RegexOptions.IgnoreCase));
+            if (!isImage || Absolute(url, BaseOf(c, baseUri)) is not { } abs) continue;
+            _ = int.TryParse((string?)c.Attribute("width"), out var width);
+            if (width > bestWidth) { best = abs; bestWidth = width; }
+        }
+        return best;
     }
 
     internal static string IdOf(string feedKey, string itemKey) =>

@@ -254,7 +254,7 @@ internal static class WslHookInstalls
         }
         catch (JsonException ex)
         {
-            return $"{installsPath}: not a list of the WSL files PhoneBox installed its hook to ({ex.Message}); fix or delete it";
+            return $"{installsPath}: not a list of the WSL files LeSSDeck installed its hook to ({ex.Message}); fix or delete it";
         }
     }
 }

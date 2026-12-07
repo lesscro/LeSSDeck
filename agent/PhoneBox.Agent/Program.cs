@@ -184,10 +184,10 @@ if (portProblem is "in-use" or "reserved")
     // access denied with no listener: a range Windows keeps for itself (with one: a program holding the port exclusively)
     var reserved = portProblem == "reserved" && program is null;
     if (reserved)
-        app.Logger.LogCritical("PhoneBox can't start: port {Port} is reserved by the system{Hint}", Port, OperatingSystem.IsWindows()
+        app.Logger.LogCritical("LeSSDeck can't start: port {Port} is reserved by the system{Hint}", Port, OperatingSystem.IsWindows()
             ? "; `netsh interface ipv4 show excludedportrange protocol=tcp` lists the ports Windows reserves, and restarting the computer usually frees it" : "");
     else
-        app.Logger.LogCritical("PhoneBox can't start: port {Port} is used by {Program}. Close that program and start PhoneBox again",
+        app.Logger.LogCritical("LeSSDeck can't start: port {Port} is used by {Program}. Close that program and start LeSSDeck again",
             Port, program ?? "another program");
     Tray.ShowPortProblem(configStore, Port, program, reserved);
     // Started by hand: the message says it, and the agent stops. Under systemd or launchd it is meant to come up by itself
@@ -265,7 +265,7 @@ app.MapPost("/api/controls/spotify/disconnect", async (SpotifyControl spotify, C
 app.MapGet("/api/controls/spotify/callback", async (string? state, string? code, SpotifyControl spotify, CancellationToken ct) =>
 {
     try { return state is not null && code is not null && await spotify.Complete(state, code, ct)
-        ? Results.Text("Spotify connected. Return to PhoneBox settings; this tab can be closed.", "text/plain")
+        ? Results.Text("Spotify connected. Return to LeSSDeck settings; this tab can be closed.", "text/plain")
         : Results.BadRequest("Spotify sign-in expired or was refused. Start again from desktop settings."); }
     catch { return Results.BadRequest("Spotify sign-in failed. Start again from desktop settings."); }
 });
@@ -417,7 +417,8 @@ app.MapGet("/api/update/changelog", async (UpdateService upd, HttpRequest req, C
     await upd.ChangelogAsync(!RequestGate.IsIosApp(req.Headers), ct) is { } changelog
         ? Results.Json(changelog)
         : Results.Json(new { error = "Could not read the release notes from GitHub." }, statusCode: StatusCodes.Status502BadGateway));
-app.MapPost("/api/update/apply", (UpdateService upd) => { _ = Task.Run(() => upd.ApplyAsync()); return Results.Accepted(); });
+// LeSSDeck never installs an upstream release: new PhoneBox versions are announced here and merged by hand after a review
+app.MapPost("/api/update/apply", () => Results.Json(new { error = "LeSSDeck does not install upstream PhoneBox releases. Review the changes, then merge them into the fork." }, statusCode: 409));
 
 app.MapPost("/api/restart", (IHostApplicationLifetime life) =>
 {
@@ -583,6 +584,7 @@ app.MapPost("/api/shortcuts/test", async (HttpRequest req, ConfigStore cfg, Push
 app.MapGet("/api/info", (AdbReverse adb, ConfigStore cfg, SystemMonitor monitor) => Results.Json(new
 {
     version = AppPaths.Version,
+    brand = AppPaths.Brand, forkVersion = AppPaths.ForkVersion, upstreamBase = AppPaths.Version, upstreamRepo = AppPaths.UpstreamRepo,
     os = AppPaths.Os,
     sensors = new { lhm = monitor.LhmStatus },
     configPath = cfg.Path,
@@ -762,7 +764,14 @@ app.MapGet("/api/camera", (string? widget, string? fresh, HttpRequest req, HttpR
     if (status == 204) return Results.NoContent(); // no newer picture than the one this widget has
     return jpeg is null ? Results.Json(new { state }, statusCode: status) : Results.Bytes(jpeg, "image/jpeg");
 });
-app.MapPost("/api/feeds/open", (string? id, FeedMonitor feeds) =>
+app.MapGet("/api/feeds/image/{id}", async (string id, FeedMonitor feeds, HttpResponse res, CancellationToken ct) =>
+{
+    if (await feeds.ImageAsync(id, ct) is not { } img) return Results.NotFound();
+    res.Headers.CacheControl = "private, max-age=3600";
+    res.Headers["X-Content-Type-Options"] = "nosniff";
+    return Results.Bytes(img.Bytes, img.Type);
+});
+app.MapPost("/api/feeds/open",(string? id, FeedMonitor feeds) =>
     feeds.Open(id) is { } error ? Results.BadRequest(new { error }) : Results.Ok(new { ok = true }));
 
 // Docker / Podman containers (Docker widget); start / stop / restart only if a widget allows it.
@@ -1465,6 +1474,14 @@ app.MapGet("/api/procs", (ProcessMonitor procs, int? top) =>
     return Results.Json(new { total = all.Sum(g => g.Count), groupCount = all.Count, groups = all.Take(Math.Clamp(top ?? 40, 1, 200)) });
 });
 
+// The Feed clock's avatar: this Windows account's picture (404 when there is none, and the widget shows an icon).
+app.MapGet("/api/avatar", (HttpResponse res) =>
+{
+    if (WindowsAvatar.Read() is not { } pic) return Results.NotFound();
+    res.Headers.CacheControl = "private, max-age=3600";
+    return Results.File(pic.Bytes, pic.ContentType);
+});
+
 app.MapGet("/api/procs/icon", (string name, ProcessMonitor procs) =>
     procs.Icon(name) is { } png ? Results.File(png, "image/png") : Results.NotFound());
 
@@ -1532,7 +1549,7 @@ app.MapDelete("/api/settings/shortcut-icon", (string id, HttpRequest req, Config
 });
 
 app.Lifetime.ApplicationStarted.Register(() =>
-    app.Logger.LogInformation("PhoneBox agent {Version} ready on http://127.0.0.1:{Port}, phone USB port {UsbPort} (config: {Path})",
+    app.Logger.LogInformation("LeSSDeck agent {Version} ready on http://127.0.0.1:{Port}, phone USB port {UsbPort} (config: {Path})",
         AppPaths.Version, Port, usb.Port, configPath));
 if (lanPortProblem is not null)
     app.Lifetime.ApplicationStarted.Register(() => app.Logger.LogWarning(

@@ -1,4 +1,4 @@
-import { $, API, D, LEVEL_COLOR, alarmWake, isWorkBuddyApproval, approvals, lightOf, phoneMediaArt, phoneMediaControl, phoneAudio, phoneMute, phoneVolume, setMediaChoice, swapOn, swapPhone, LOCALE, mediaHtml, METRICS, PANEL_HEADERS, PREVIEW, Q_STYLE, S_ORDER, agentClock, ago, api, bridge, averageColor, buildLayout, buzz, cfg, chime, cfgVersion, chart, whiteChartDash, color, cssVar, currentProcessesSort, emit, fillIcon, fmtClock, clockPeriod, fmtDur, fmtHM, fmtMem, fmtReset, fmtTime, fmtValue, gotoProcesses, gpuMem, gpusOf, h, en, haptic, hasProcessesPage, hist, hour12, icon, keyButton, setKeyFace, labelled, levelOf, media, mediaPosMs, metricText, online, openSheet, paceInfo, pad, prRow, pushView, quotaProviders, quotaWanted, r1, swapGb, registerProcessesSorter, renderStatus, ringSvg, setArtColor, configMark, configReadSince, localWriteStored, setMediaState, setVolDragging, shortDur, shortGpu, store, t, tick, toast, volDragging, wxBlock, wxDeg, wxIcon, emo, rich, tp, tpv, quotaText, providersFor, pages, curPage, gotoPageRef } from '../main.js';
+import { $, API, D, LEVEL_COLOR, alarmWake, isWorkBuddyApproval, approvals, lightOf, phoneMediaArt, phoneMediaControl, phoneAudio, phoneMute, phoneVolume, setMediaChoice, swapOn, swapPhone, LOCALE, mediaHtml, METRICS, PANEL_HEADERS, PREVIEW, Q_STYLE, S_ORDER, agentClock, ago, api, bridge, averageColor, buildLayout, buzz, cfg, chime, cfgVersion, chart, whiteChartDash, color, cssVar, currentProcessesSort, emit, fillIcon, fmtClock, clockPeriod, fmtDur, fmtHM, fmtMem, fmtReset, fmtTime, fmtValue, gotoProcesses, gpuMem, gpusOf, h, en, haptic, hasProcessesPage, hist, hour12, icon, keyButton, setKeyFace, labelled, levelOf, media, mediaPosMs, metricText, online, openSheet, paceInfo, pad, prRow, pushView, quotaProviders, quotaWanted, r1, swapGb, registerProcessesSorter, renderStatus, ringSvg, setArtColor, configMark, configReadSince, localWriteStored, setMediaState, setVolDragging, shortDur, shortGpu, store, t, tick, toast, volDragging, wxBlock, wxDeg, wxIcon, wxImg, fluentPageIcon, wxLines, wxPlace, emo, rich, tp, tpv, quotaText, providersFor, pages, curPage, gotoPageRef } from '../main.js';
 import { W } from '../registry.js';
 import { weekStartDay } from './time.js';
 import { invalidateDeckState } from './controls.js';
@@ -52,12 +52,121 @@ W.clock = {
   },
 };
 
+// The Feed's header card: the account avatar, the time and the date, then the next calendar events (the same ICS calendars
+// as the Agenda widget). No avatar address: a person icon, never a made-up face or initial.
+W.feed = {
+  needs: ['tick', 'calendar'],
+  create(box, { o }) {
+    const days = Math.max(1, Math.min(14, +o.days || 7));
+    const count = o.events === 0 ? 0 : Math.max(1, Math.min(6, Math.floor(+o.events || 3)));
+    // avatar: "windows" (the default) is this PC's account picture, an address is a picture from the web, empty is an icon
+    const avatar = h('div', 'fd-avatar');
+    const want = o.avatar === undefined ? 'windows' : String(o.avatar).trim();
+    const person = () => avatar.replaceChildren(fluentPageIcon('👤'));
+    if (want === 'windows' || /^https?:\/\//i.test(want)) {
+      const img = h('img');
+      img.alt = '';
+      img.addEventListener('error', person, { once: true });
+      img.src = want === 'windows' ? `${API}/avatar` : want;
+      avatar.append(img);
+    } else person();
+    const time = h('div', 'fd-time'), date = h('div', 'fd-date'), evs = h('div', 'fd-events');
+    box.append(avatar, time, date, evs);
+    // the time takes the whole width of the card, less a margin: sized once from a widest reading (digits are tabular),
+    // again whenever the card changes size
+    const fit = () => {
+      if (!box.clientWidth) return;
+      const avail = Math.min(box.clientWidth - 32, 1000) * 0.94;
+      time.style.fontSize = '100px';
+      time.textContent = hour12() ? '88:88 AM' : '88:88';
+      const wide = time.scrollWidth || 1;
+      time.style.fontSize = Math.max(24, Math.min(avail / wide * 100, box.clientHeight * 0.34)) + 'px';
+      lastKey = '';
+    };
+    const watch = typeof ResizeObserver === 'function' ? new ResizeObserver(fit) : null;
+    watch?.observe(box);
+    let lastKey = '';
+    return {
+      destroy() { watch?.disconnect(); },
+      update() {
+        const now = new Date();
+        const H = now.getHours(), h12 = hour12();
+        time.textContent = `${h12 ? H % 12 || 12 : pad(H)}:${pad(now.getMinutes())}${h12 ? ' ' + clockPeriod(now) : ''}`;
+        date.textContent = now.toLocaleDateString(LOCALE, { weekday: 'long', day: 'numeric', month: 'long' });
+        if (!count) return;
+        const cal = D.calendar, t0 = now.getTime();
+        const until = new Date(now.getFullYear(), now.getMonth(), now.getDate() + days).getTime();
+        const list = (cal?.events || []).filter((e) => e.end > t0 && e.start < until).slice(0, count);
+        const key = JSON.stringify([!!cal, cal?.updated, list.map((e) => e.start + e.title)]);
+        if (key === lastKey) return;
+        lastKey = key;
+        if (!cal) { evs.replaceChildren(h('div', 'empty', t('w.loading'))); return; }
+        if (!cal.updated && !list.length) { evs.replaceChildren(h('div', 'empty', tp('Add a calendar in Settings › General'))); return; }
+        if (!list.length) { evs.replaceChildren(h('div', 'empty', tp('No events'))); return; }
+        evs.replaceChildren(...list.map((e) => {
+          const d = new Date(Math.max(e.start, t0));
+          const today = d.toDateString() === now.toDateString();
+          const when = e.allDay ? (today ? t('time.today') : d.toLocaleDateString(LOCALE, { weekday: 'short' }))
+            : (today ? '' : d.toLocaleDateString(LOCALE, { weekday: 'short' }) + ' ') + fmtHM(new Date(e.start));
+          const row = h('div', 'fd-ev', h('i'), h('span', 'fd-ev-t', e.title), h('small', null, when));
+          row.style.setProperty('--c', e.color || 'var(--accent, #4cc2ff)');
+          return row;
+        }));
+      },
+    };
+  },
+};
+
 W.weather = {
   needs: ['weather'],
+  // The weather card of the "Windows 12 - Imagined" Feed: a title row, the city, the temperature beside a big icon, a tile a
+  // day, then wind, humidity and chance of rain. The clock widget keeps its one-line wxBlock.
   create(box, { o }) {
-    const wx = wxBlock({ humidity: o.humidity === true });
-    box.append(wx);
-    return { update: () => wx.update() };
+    const city = h('span', 'wk-city'), icn = h('span', 'wk-icon', '·'), temp = h('span', 'wk-temp', '--°');
+    const desc = h('span', 'wk-desc'), range = h('span', 'wk-range');
+    const days = h('div', 'wk-days');
+    let shownIcon = null;
+    const stat = (name) => { const v = h('b', null, '--'); return [h('div', 'wk-stat', v, h('small', null, t(name))), v]; };
+    const [wind, windV] = stat('w.wx.wind'), [hum, humV] = stat('w.wx.humidity'), [rain, rainV] = stat('w.wx.rain');
+    box.append(
+      h('div', 'wk-head', wxImg('⛅'), h('span', 'wk-title', t('s.weather.title'))),
+      h('div', 'wk-loc', icon('pin'), city),
+      h('div', 'wk-now', icn, h('div', 'wk-t', temp, desc, range)),
+      days, h('div', 'wk-stats', wind, hum, rain));
+    return {
+      update() {
+        const w = D.weather, c = w?.current;
+        city.textContent = wxPlace().city || '';
+        if (!c) {
+          icn.textContent = '·'; temp.textContent = '--°'; range.textContent = ''; days.replaceChildren();
+          desc.textContent = D.weather === null ? t('w.loading') : t('w.weatherUnavailable');
+          return;
+        }
+        const d = w.daily || {};
+        const l = wxLines();
+        if (l.icon !== shownIcon) {
+          icn.replaceChildren(wxImg(l.icon));
+          // the icon settles in (small, a little low, transparent) only when it first appears or the weather changes; transform and opacity only
+          icn.animate?.([{ opacity: 0, transform: 'translateY(14px) scale(.7)' }, { opacity: 1, transform: 'none' }], { duration: 520, easing: 'cubic-bezier(0.16, 1, 0.3, 1)' });
+          shownIcon = l.icon;
+        }
+        temp.textContent = l.temp;
+        desc.textContent = l.desc.split(' · ')[0];
+        range.textContent = d.temperature_2m_max ? `↑${wxDeg(d.temperature_2m_max[0])}° ↓${wxDeg(d.temperature_2m_min[0])}°` : '';
+        const cells = [];
+        for (let i = 1; i < Math.min(5, (d.time || []).length); i++) {
+          if (d.temperature_2m_max?.[i] == null) break;
+          cells.push(h('div', 'wk-day', h('span', null, new Date(d.time[i] + 'T12:00').toLocaleDateString(LOCALE, { weekday: 'short' })),
+            h('span', 'wk-di', wxImg(wxIcon(d.weather_code[i]))),
+            h('span', null, wxDeg(d.temperature_2m_max[i]) + '°'), h('small', null, wxDeg(d.temperature_2m_min[i]) + '°')));
+        }
+        days.replaceChildren(...cells);
+        windV.textContent = Number.isFinite(c.wind_speed_10m) ? Math.round(c.wind_speed_10m) + ' km/h' : '--';
+        humV.textContent = Number.isFinite(c.relative_humidity_2m) ? Math.round(c.relative_humidity_2m) + '%' : '--';
+        const p = d.precipitation_probability_max?.[0];
+        rainV.textContent = Number.isFinite(p) ? p + '%' : '--';
+      },
+    };
   },
 };
 
@@ -71,7 +180,7 @@ W.forecast = {
       update() {
         const w = D.weather;
         if (!w?.hourly || !w?.daily) { row.replaceChildren(h('div', 'empty', D.weather === null ? t('w.loading') : t('w.weatherUnavailable'))); return; }
-        box.querySelector('.w-sub').textContent = cfg.weather?.city || '';
+        box.querySelector('.w-sub').textContent = wxPlace().city || '';
         const vertical = box.clientHeight > box.clientWidth * 0.9;
         const room = vertical ? box.clientHeight - 30 : box.clientWidth - 16;
         const n = Math.max(3, Math.min(daily ? 7 : 12, Math.floor(room / (vertical ? 30 : 50))));
@@ -347,7 +456,7 @@ W.media = {
           return;
         }
         box.classList.toggle('playing', m.playing);
-        q('.m-app-name').textContent = m.app || tp('Media');
+        q('.m-app-name').textContent = /^Opera/i.test(m.app || '') ? 'Opera' : /^\w+\.\w[\w.]*$/.test(m.app || '') ? m.app.split('.').pop().replace(/([a-z])([A-Z])/g, '$1 $2') : (m.app || tp('Media'));
         sourceIcon.innerHTML = sourceIcons[m.app] || '';
         q('.m-title').textContent = m.title || tp('Unknown track');
         q('.m-artist').textContent = [m.artist, m.album].filter(Boolean).join(' · ') || '—';
@@ -470,8 +579,10 @@ W.chart = {
       update() {
         const s = D.state;
         if (!s) return;
+        let live = '';
         if (single) {
           const [v, u] = metricText(single, s);
+          live = v + ' ' + u;
           main.replaceChildren(h('b', null, v), h('small', null, u), h('span', 'chips', single.sub?.(s) ? h('span', 'chip', h('bdi', null, single.sub(s))) : ''));
           head.lastChild.textContent = single.title?.(s) || '';
         } else {
@@ -501,7 +612,7 @@ W.chart = {
           }));
           head.lastChild.textContent = isNet && s.ping ? tpv('Ping {ms} · loss {loss}%', { ms: s.ping.ms != null ? Math.round(s.ping.ms) + ' ' + tp('ms') : '—', loss: s.ping.lossPct }) : '';
         }
-        chart(canvas, keys.map((k) => ({ data: hist[METRICS[k].hist || k], color: color(METRICS[k].color), max: METRICS[k].max(s) })), { grid: true });
+        chart(canvas, keys.map((k) => ({ data: hist[METRICS[k].hist || k], color: color(METRICS[k].color), max: METRICS[k].max(s) })), { grid: true, label: live });
       },
     };
   },
@@ -1089,6 +1200,41 @@ W.sessions = {
           return row;
         }) : [h('div', 'empty', t('w.noAiSessions'))];
         list.replaceChildren(...rows);
+      },
+    };
+  },
+};
+
+// The AI sessions summary of the "Windows 12 - Imagined" / Scarlet dashboard: a blue hero card (sessions working, a tick bar),
+// a card with one segment per session, and a deep-blue card for the ones waiting for you. No animation of its own.
+W.aihero = {
+  needs: ['work', 'tick'],
+  bare: true,
+  create(box) {
+    const el = (cls, ...kids) => h('div', cls, ...kids);
+    const heroN = h('b', null, '0'), heroT = h('small', null, ''), ticks = h('div', 'ah-ticks');
+    for (let i = 0; i < 28; i++) ticks.append(h('i'));
+    const hero = el('ah-card ah-hero', h('span', 'ah-k', tp('AI sessions working')), h('div', 'ah-n', heroN, heroT), ticks);
+    const actN = h('b', null, '0'), actT = h('small', null, ''), segs = h('div', 'ah-segs');
+    const act = el('ah-card ah-act', h('span', 'ah-k', tp('Sessions open')), h('div', 'ah-n', actN, actT), segs);
+    const waitN = h('b', null, '0');
+    const wait = el('ah-card ah-wait', h('span', 'ah-k', tp('Waiting for you')), h('div', 'ah-n', waitN));
+    box.classList.add('w-aihero');
+    box.append(hero, act, wait);
+    return {
+      update() {
+        const ss = D.work?.sessions || [];
+        const busy = ss.filter((s) => s.status === 'busy' || s.status === 'shell').length;
+        const waiting = ss.filter((s) => s.status === 'waiting').length;
+        heroN.textContent = String(busy).padStart(2, '0');
+        heroT.textContent = ss.length ? ' / ' + String(ss.length).padStart(2, '0') : '';
+        const on = ss.length ? Math.round((busy / ss.length) * ticks.children.length) : 0;
+        [...ticks.children].forEach((t0, i) => t0.classList.toggle('on', i < on));
+        actN.textContent = String(ss.filter((s) => s.status !== 'idle').length).padStart(2, '0');
+        actT.textContent = ss.length ? ' / ' + String(ss.length).padStart(2, '0') : '';
+        segs.replaceChildren(...ss.slice(0, 8).map((s) => h('i', s.status)));
+        waitN.textContent = String(waiting).padStart(2, '0');
+        wait.classList.toggle('hot', waiting > 0);
       },
     };
   },
