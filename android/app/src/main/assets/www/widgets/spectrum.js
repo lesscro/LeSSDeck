@@ -91,7 +91,10 @@ W.spectrum = {
     const style = PALETTES[o.style] ? o.style : (o.style === 'single' || o.style === 'album' ? o.style : 'classic');
     const color = /^#[0-9a-f]{6}$/i.test(o.color || '') ? o.color : '#2dd4bf';
     let stops = style === 'single' ? [[0, color], [1, color]] : style === 'album' ? [] : PALETTES[style], ambient = null;
-    const segmented = o.segments !== false, peaks = o.peaks !== false;
+    // Fluent: smooth bars in the accent blues instead of green-to-red LED segments with peak marks
+    const fluent = document.documentElement.dataset.theme === 'fluent';
+    if (fluent && style === 'classic') stops = [[0, '#0a64f0'], [0.6, '#38a0ff'], [1, '#8fd3ff']];
+    const segmented = !fluent && o.segments !== false, peaks = !fluent && o.peaks !== false;
     const fall = FALL[o.falloff] || FALL.normal;
 
     const canvas = h('canvas', 'spec-canvas');

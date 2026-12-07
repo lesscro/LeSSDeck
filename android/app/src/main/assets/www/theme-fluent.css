@@ -245,3 +245,16 @@ html[data-theme="fluent"] .w-media .vol .ic.sm { width: 40px; height: 40px; }
 html[data-theme="fluent"] .w-media .vol .ic.sm svg { width: 22px; height: 22px; }
 html[data-theme="fluent"] .w-media .vol-val { color: rgba(255, 255, 255, .8); font-size: 13px; }
 html[data-theme="fluent"] .w-media .volr::-webkit-slider-runnable-track { background: linear-gradient(to right, #fff var(--p, 50%), rgba(255, 255, 255, .25) var(--p, 50%)); }
+
+/* ---------- gauge as an area chart, quieter rings, a note and a counter in the theme's colours, a smooth spectrum ---------- */
+html[data-theme="fluent"] .w-gauge.w-chart { padding: 9px 12px 0; align-items: stretch; justify-content: flex-start; gap: 0; }
+html[data-theme="fluent"] .g-dial .bg, html[data-theme="fluent"] .q-dial .bg { stroke: rgba(255, 255, 255, .1); stroke-width: 6; }
+html[data-theme="fluent"] .g-dial .fg, html[data-theme="fluent"] .q-dial .fg { stroke-width: 6; }
+html[data-theme="fluent"] .cc-ring circle { stroke-width: 6; }
+html[data-theme="fluent"] .w-note {
+  background: rgba(30, 30, 34, .5); border: 1px solid rgba(255, 255, 255, .09); border-radius: 12px;
+  box-shadow: inset 3px 0 0 var(--n);
+}
+html[data-theme="fluent"] .note-t { color: var(--text); }
+html[data-theme="fluent"] .w-counter { --q: var(--accent) !important; }
+html[data-theme="fluent"] .w-counter .pb.main { background: var(--accent); color: #06080b; }

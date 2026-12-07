@@ -521,6 +521,11 @@ W.stat = {
 W.gauge = {
   needs: ['state'],
   create(box, { o }) {
+    // Fluent: a live metric is an area chart like the Task Manager's, not a ring
+    if (document.documentElement.dataset.theme === 'fluent') {
+      box.classList.add('w-chart');
+      return W.chart.create(box, { o: { metrics: [METRICS[o.metric] ? o.metric : 'cpu'] } });
+    }
     const m = METRICS[o.metric] || METRICS.cpu;
     box.style.setProperty('--q', color(m.color));
     const dial = h('div', 'g-dial'), pct = h('div', 'g-val'), sub = h('div', 'g-sub');
