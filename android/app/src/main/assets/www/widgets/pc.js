@@ -2257,7 +2257,7 @@ W.battery = {
       if (!bridge) { dial.set(0, '—'); sub.textContent = tp('Only on the phone'); return; }
       try {
         const b = JSON.parse(bridge.battery());
-        box.style.setProperty('--q', b.plugged ? '#22c55e' : b.level <= 20 ? '#ef4444' : b.level <= 40 ? '#f59e0b' : '#84cc16');
+        box.style.setProperty('--q', b.plugged ? '#22c55e' : b.level <= 20 ? '#ef4444' : b.level <= 40 ? '#f59e0b' : document.documentElement.dataset.theme === 'fluent' ? '#38a0ff' : '#84cc16');
         dial.set(b.level, b.level, '%');
         sub.replaceChildren(rich((b.plugged ? '⚡ ' + tp('Charging') : tp('On battery')) + (b.temp ? ` · ${b.temp.toFixed(0)}°C` : '')));
       } catch (_) {}

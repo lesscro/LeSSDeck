@@ -679,14 +679,22 @@ W.checklist = {
 };
 
 // The time in words, to the nearest five minutes ("quarter past ten").
+const NUM_FR = ['douze', 'une', 'deux', 'trois', 'quatre', 'cinq', 'six', 'sept', 'huit', 'neuf', 'dix', 'onze'];
 const NUM_WORDS = ['twelve', 'one', 'two', 'three', 'four', 'five', 'six', 'seven', 'eight', 'nine', 'ten', 'eleven'];
 export function timeInWords(d) {
   const total = d.getHours() * 60 + d.getMinutes();
   const r = Math.round(total / 5) * 5;
   const exact = r === total, over = total > r;
   const m = r % 60, hr = Math.floor(r / 60) % 24;
+  if (String(LOCALE).startsWith('fr')) {
+    const n = (x) => x % 24 === 0 ? 'minuit' : x % 24 === 12 ? 'midi' : NUM_FR[x % 12] + (x % 12 === 1 ? ' heure' : ' heures');
+    const past = { 5: 'cinq', 10: 'dix', 15: 'et quart', 20: 'vingt', 25: 'vingt-cinq', 30: 'et demie' };
+    const to = { 5: 'moins cinq', 10: 'moins dix', 15: 'moins le quart', 20: 'moins vingt', 25: 'moins vingt-cinq' };
+    const main = m === 0 ? [n(hr)] : m <= 30 ? [n(hr), m === 30 && hr % 12 === 0 ? 'et demi' : past[m]] : [n(hr + 1), to[60 - m]];
+    return { lead: exact ? 'il est' : over ? 'il est un peu plus de' : 'il est presque', main, hrAt: 0 };
+  }
   const hourName = (x) => NUM_WORDS[x % 12];
-  const minutes = { 5: 'five', 10: 'ten', 15: 'quarter', 20: 'twenty', 25: 'twenty-five', 30: 'half' };
+  const minutes ={ 5: 'five', 10: 'ten', 15: 'quarter', 20: 'twenty', 25: 'twenty-five', 30: 'half' };
   let main;
   if (m === 0) main = hr === 0 ? ['midnight'] : hr === 12 ? ['noon'] : [hourName(hr), "o'clock"];
   else if (m <= 30) main = [minutes[m], 'past', hourName(hr)];
@@ -713,7 +721,7 @@ W.wordclock = {
         if (k === shown) return;
         shown = k;
         lead.textContent = t.lead;
-        main.replaceChildren(...t.main.map((w, i) => h('span', i === t.main.length - 1 || t.main.length === 1 ? 'hr' : null, w + ' ')));
+        main.replaceChildren(...t.main.map((w, i) => h('span', i === (t.hrAt ?? t.main.length - 1) ? 'hr' : null, w + ' ')));
       },
     };
   },

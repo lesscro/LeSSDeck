@@ -258,3 +258,8 @@ html[data-theme="fluent"] .w-note {
 html[data-theme="fluent"] .note-t { color: var(--text); }
 html[data-theme="fluent"] .w-counter { --q: var(--accent) !important; }
 html[data-theme="fluent"] .w-counter .pb.main { background: var(--accent); color: #06080b; }
+
+/* off the home page the weather and the clock sit in the corners: the bar keeps clear of them, and with many pages the buttons tighten instead of running underneath */
+html[data-theme="fluent"] body.tb-info #dots.pagebar:not(.pb-vertical) { left: 220px; right: 220px; background: transparent; border-color: transparent; }
+html[data-theme="fluent"] body.tb-info #dots.pagebar:not(.pb-vertical) .dot { padding: 0 8px; }
+html[data-theme="fluent"] body.tb-info #dots.pagebar:not(.pb-vertical) .dot:nth-last-child(n+19), html[data-theme="fluent"] body.tb-info #dots.pagebar:not(.pb-vertical) .dot:nth-last-child(n+19) ~ .dot { padding: 0 5px; }
