@@ -10923,6 +10923,8 @@ function bindOverview() {
   $('sideHelp').addEventListener('click', () => $('updChangelog')?.click());
   ovTick(); setInterval(ovTick, 3000);
   ovNote(ot('ev'), 'Settings opened', 'settings');
+}
+
 // ---------------------------------------------------------------- the setup guide (docs/SETTINGS-REDESIGN.md, stage 2)
 // A card above the page tabs for a computer nobody has connected a phone to yet: connect the phone, pick a look, see it
 // on the phone. It changes nothing in the agent: it reads /api/info and /api/phones, edits the page list the editor
