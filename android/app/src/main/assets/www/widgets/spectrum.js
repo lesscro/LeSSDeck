@@ -20,8 +20,13 @@ export function ambientStops(rgb) {
   return [[0, hex((v) => v * 0.45)], [0.6, hex((v) => v)], [1, hex((v) => v + (255 - v) * 0.6)]];
 }
 const FALL = { slow: 55, normal: 110, fast: 200 }; // bar fall, in % of the height per second
+const RISE_TAU = 0.06;                              // s: a bar climbs to a new level over ~150 ms instead of snapping to it
 const PEAK_HOLD = 450;                              // ms a peak cap waits before it drops
 const PEAK_GRAVITY = 260;                           // %/s² once it drops
+// ms without a frame before the bars start to fall. Longer than a Wi-Fi reconnect takes (the panel's stream rotates to
+// look for USB every minute, AgentStream.WIFI_ROTATE_MS, and comes back after about 300 ms): on a short gap the bars
+// hold their last level instead of dropping and climbing again (#1568).
+export const FRAME_GRACE = 1500;
 
 let lastEInkEmit = -Infinity;
 
@@ -38,14 +43,23 @@ function frame(d) {
 }
 window.addEventListener('phonebox-spectrum', (e) => frame(e.detail));
 
-// Every mounted Spectrum bars widget, with its page. A widget counts as on screen only while it is really visible:
-// not under the night screen, on the current page, and not in a Smart Stack card that is not showing. Mounted is not
-// enough: neighbouring pages and hidden stack cards stay mounted, and asking for them would keep the agent capturing.
-// Nor is a panel nobody can see (idle(): screen off, another app in front, a hidden tab).
+// Every mounted spectrum watcher (Spectrum bars, or a Custom HTML widget with "Receive the audio spectrum" on),
+// with its page. A widget counts as on screen only while it is really visible: not under the night screen, on the
+// current page, and not in a Smart Stack card that is not showing. Mounted is not enough: neighbouring pages and
+// hidden stack cards stay mounted, and asking for them would keep the agent capturing. Nor is a panel nobody can see
+// (idle(): screen off, another app in front, a hidden tab).
 const mountedBars = new Set();
-const shows = (m) => !idle() && !document.body.classList.contains('night')
-  && m.box.isConnected && pages[curPage] === m.page && !m.box.closest('.stack-item:not(.active)');
+export const spectrumShown = (box, page) => !idle() && !document.body.classList.contains('night')
+  && box.isConnected && pages[curPage] === page && !box.closest('.stack-item:not(.active)');
+const shows = (m) => spectrumShown(m.box, m.page);
 const onScreen = () => [...mountedBars].some(shows);
+
+/** Registers a mounted widget that wants audio spectrum frames so the agent keeps capturing while it is on screen. */
+export function watchSpectrum(box, page) {
+  const entry = { box, page };
+  mountedBars.add(entry);
+  return () => mountedBars.delete(entry);
+}
 
 // Keep the agent capturing while a visualizer is on screen (it stops by itself a few seconds after the last request),
 // and poll the frames when there is no live stream (desktop live preview, or the stream is reconnecting).
@@ -183,19 +197,24 @@ W.spectrum = {
         draw();
         return;
       }
-      const dt = last ? Math.min(0.1, (t - last) / 1000) : 0;
+      // the first frame after an idle spell has no previous time to measure: take one frame's worth, so the bars climb
+      // from wherever they rested instead of jumping to the level the frame brings
+      const dt = last ? Math.min(0.1, (t - last) / 1000) : 1 / 60;
       last = t;
+      // frames arrive at the agent's own pace (~30 per second, unevenly over Wi-Fi), so a bar climbs over a few frames
+      // instead of jumping to each frame's level: the same frame timing then reads as one smooth movement
+      const rise = 1 - Math.exp(-dt / RISE_TAU);
       let moving = false;
       for (let i = 0; i < bars; i++) {
-        level[i] = target[i] >= level[i] ? target[i] : Math.max(target[i], level[i] - fall * dt);
+        level[i] = target[i] >= level[i] ? level[i] + (target[i] - level[i]) * rise : Math.max(target[i], level[i] - fall * dt);
         if (level[i] >= peak[i]) { peak[i] = level[i]; peakAt[i] = t; peakV[i] = 0; }
         else if (t - peakAt[i] > PEAK_HOLD) { peakV[i] += PEAK_GRAVITY * dt; peak[i] = Math.max(level[i], peak[i] - peakV[i] * dt); }
         if (level[i] > 0.1 || peak[i] > 0.5 || target[i] > 0) moving = true;
       }
       // frames stopped (page left, agent gone): let everything fall, then idle without burning frames
-      if (Date.now() - (D.spectrumAt || 0) > 600) target.fill(0);
+      if (Date.now() - (D.spectrumAt || 0) > FRAME_GRACE) target.fill(0);
       draw();
-      if (moving || Date.now() - (D.spectrumAt || 0) < 600) raf = requestAnimationFrame(step);
+      if (moving || Date.now() - (D.spectrumAt || 0) < FRAME_GRACE) raf = requestAnimationFrame(step);
       else last = 0;
     };
     const kick = () => { if (!raf && shows(me)) raf = requestAnimationFrame(step); };

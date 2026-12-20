@@ -41,6 +41,51 @@ public sealed partial class DiscordMonitor(ConfigStore config, ILogger<DiscordMo
     private const string Redirect = "http://127.0.0.1";
     private static readonly string[] SpeakingEvents = ["SPEAKING_START", "SPEAKING_STOP"];
 
+    internal sealed record RuleEvent(long Id, string Kind, string MemberId, string Name);
+    private readonly Queue<RuleEvent> _ruleEvents = new();
+    private bool _membersComplete;
+    private long _ruleEventId;
+
+    private long _invalidThrough;
+
+    // Called under _lock. IDs keep increasing across connections and channel switches.
+    private void InvalidateRuleEvents()
+    {
+        _invalidThrough = _ruleEventId;
+        _ruleEvents.Clear();
+    }
+
+    internal bool IsCurrentRuleEvent(long id)
+    {
+        lock (_lock) return !_closed && _snap.Connected && id > _invalidThrough && id <= _ruleEventId;
+    }
+
+    internal long LatestRuleEventId { get { lock (_lock) return _ruleEventId; } }
+
+    internal RuleEvent[] RuleEventsAfter(long id)
+    {
+        lock (_lock) return _closed || !_snap.Connected ? [] : [.. _ruleEvents.Where(e => e.Id > id)];
+    }
+
+    private void TrackMembers(DiscordSnapshot next)
+    {
+        // First poll, reconnect and channel changes establish a new baseline.
+        if (!next.Connected || !_snap.Connected || next.ChannelId is null ||
+            next.ChannelId != _snap.ChannelId || next.User != _snap.User)
+        {
+            InvalidateRuleEvents();
+            return;
+        }
+        void Add(string kind, DiscordMember member)
+        {
+            if (string.IsNullOrEmpty(member.Id)) return;
+            _ruleEvents.Enqueue(new(++_ruleEventId, kind, member.Id, member.Name));
+            if (_ruleEvents.Count > 256) _ruleEvents.Dequeue();
+        }
+        foreach (var m in next.Members.ExceptBy(_snap.Members.Select(x => x.Id), x => x.Id)) Add("discord-joined", m);
+        foreach (var m in _snap.Members.ExceptBy(next.Members.Select(x => x.Id), x => x.Id)) Add("discord-left", m);
+    }
+
     private volatile DiscordSnapshot _snap = Empty(null);
     private readonly object _lock = new();
     private readonly List<DiscordNotification> _notes = [];
@@ -189,7 +234,8 @@ public sealed partial class DiscordMonitor(ConfigStore config, ILogger<DiscordMo
                 log.LogInformation("discord: {Msg}", ex.Message);
                 continue;
             }
-            catch (Exception ex) when (!ct.IsCancellationRequested)
+            catch (Exception) when (ct.IsCancellationRequested) { return; } // stopping: whatever a closing connection throws is not a failure of the agent
+            catch (Exception ex)
             {
                 var msg = ex is IOException or TimeoutException or SocketException ? "Discord is not running" : ex.Message;
                 _snap = Empty(msg);
@@ -291,7 +337,7 @@ public sealed partial class DiscordMonitor(ConfigStore config, ILogger<DiscordMo
                 PublishPoll(rev, vs?["mute"]?.GetValue<bool>() == true, vs?["deaf"]?.GetValue<bool>() == true,
                     new DiscordSnapshot(true, null, user, false, false,
                         sel?["id"]?.GetValue<string>(), sel is null ? null : (sel["name"]?.GetValue<string>() ?? (kind == "call" ? "Direct call" : "Call")), kind, members, channels, [],
-                        inputMode, pttKey));
+                        inputMode, pttKey), sel?["voice_states"] is JsonArray);
                 await Task.Delay(2000, ct);
             }
         }
@@ -303,11 +349,14 @@ public sealed partial class DiscordMonitor(ConfigStore config, ILogger<DiscordMo
             _granted = [];
             ClearShare();
             ClearChat(); // message text never outlives the connection
+            ClearSounds();
             stop.Cancel();
             try { await reader; } catch { }
             if (roomsTask is not null) try { await roomsTask; } catch { }
             lock (_lock)
             {
+                InvalidateRuleEvents();
+                _membersComplete = false;
                 _notes.Clear();
                 if (_snap.Connected) _snap = Empty(config.Get().Discord.Enabled ? "Discord is not running" : null);
             }
@@ -697,7 +746,12 @@ public sealed partial class DiscordMonitor(ConfigStore config, ILogger<DiscordMo
                 }
                 var id = JsonStr(obj["nonce"]);
                 if (id is null || !_pending.TryRemove(id, out var tcs)) continue;
-                if (evt == "ERROR") tcs.TrySetException(new Exception(JsonStr((obj["data"] as JsonObject)?["message"]) ?? "Discord refused the request"));
+                if (evt == "ERROR")
+                {
+                    var err = obj["data"] as JsonObject;
+                    var code = err?["code"] is JsonValue cv && cv.TryGetValue<int>(out var c) ? c : 0;
+                    tcs.TrySetException(new DiscordRpcException(code, JsonStr(err?["message"]) ?? "Discord refused the request"));
+                }
                 else tcs.TrySetResult(obj["data"]?.DeepClone());
             }
         }
@@ -706,9 +760,12 @@ public sealed partial class DiscordMonitor(ConfigStore config, ILogger<DiscordMo
             _notesWanted = false;
             ClearShare();
             ClearChat();
+            ClearSounds();
             lock (_lock)
             {
                 _closed = true; // a poll still finishing for this connection must not bring "connected" back
+                InvalidateRuleEvents();
+                _membersComplete = false;
                 _notes.Clear();
                 if (_snap.Connected) _snap = Empty(config.Get().Discord.Enabled ? "Discord is not running" : null);
             }
@@ -716,6 +773,12 @@ public sealed partial class DiscordMonitor(ConfigStore config, ILogger<DiscordMo
             // prompt ends now as "no answer" instead of timing out as a refusal two minutes later
             foreach (var p in _pending.Values) p.TrySetResult(null);
         }
+    }
+
+    /// <summary>Discord answered a request with ERROR: its <c>code</c> (4002 for a command it doesn't know) and its message.</summary>
+    internal sealed class DiscordRpcException(int code, string message) : Exception(message)
+    {
+        public int Code { get; } = code;
     }
 
     /// <summary>Thrown by <see cref="Request"/> when <c>stillValid</c> says no once the send lock is held: nothing was sent.</summary>
@@ -732,7 +795,12 @@ public sealed partial class DiscordMonitor(ConfigStore config, ILogger<DiscordMo
         // The deadline covers waiting for the send lock, the write and the answer, so a stalled pipe cannot block forever.
         using var timeout = CancellationTokenSource.CreateLinkedTokenSource(ct);
         timeout.CancelAfter(wait ?? TimeSpan.FromSeconds(5));
-        await using var registration = timeout.Token.Register(() => { if (_pending.TryRemove(id, out var t)) t.TrySetException(new TimeoutException("Discord did not answer")); });
+        // A stop (the caller's own token) is a cancellation, not a silent Discord: a TimeoutException there made a shutdown look like a failure.
+        await using var registration = timeout.Token.Register(() =>
+        {
+            if (!_pending.TryRemove(id, out var t)) return;
+            if (ct.IsCancellationRequested) t.TrySetCanceled(ct); else t.TrySetException(new TimeoutException("Discord did not answer"));
+        });
         try
         {
             await _send.WaitAsync(timeout.Token);
@@ -755,12 +823,15 @@ public sealed partial class DiscordMonitor(ConfigStore config, ILogger<DiscordMo
     private bool _closed;  // guarded by _lock: the current connection's ReadLoop has ended
 
     /// <summary>Publishes a poll. A button press that finished since the poll read <paramref name="rev"/> is newer than what the poll saw, so it keeps its mute/deafen/input mode state.</summary>
-    internal void PublishPoll(int rev, bool muted, bool deafened, DiscordSnapshot snapshot)
+    internal void PublishPoll(int rev, bool muted, bool deafened, DiscordSnapshot snapshot, bool complete = true)
     {
         lock (_lock)
         {
             if (_closed) return; // the connection this poll came from has ended (ReadLoop)
             var stale = rev != _voiceRev;
+            if (complete && _membersComplete) TrackMembers(snapshot);
+            else InvalidateRuleEvents();
+            _membersComplete = complete;
             _snap = stale
                 ? snapshot with { Muted = _snap.Muted, Deafened = _snap.Deafened, InputMode = _snap.InputMode, PttKey = _snap.PttKey }
                 : snapshot with { Muted = muted, Deafened = deafened };

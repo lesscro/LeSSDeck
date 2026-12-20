@@ -26,6 +26,7 @@
   <a href="README.hi.md">हिन्दी</a> ·
   <a href="README.cs.md">Čeština</a> ·
   <a href="README.ar.md">العربية</a> ·
+  <a href="README.fa.md">فارسی</a> ·
   <a href="README.zh-Hant.md">中文（繁體）</a>
 </p>
 
@@ -50,14 +51,14 @@ Windows, Linux và macOS. Không cần root, tài khoản PhoneBox hay dịch v�
 <p align="center"><img src="hero-0.6.png" width="900" alt="PhoneBox trên ba chiếc điện thoại hiển thị các trang tự động hóa, trang chủ và lập kế hoạch"><br>
 <sub>Các bố cục ví dụ với dữ liệu demo.</sub></p>
 
-PhoneBox ghép nối một **ứng dụng Android** toàn màn hình với một **tác nhân máy tính (agent)** nhỏ gọn. Hãy xây dựng bảng điều khiển của bạn trong trình chỉnh sửa trực quan chạy trên trình duyệt: **151 widget**, **31 mẫu**, nhiều trang và xem trước trực tiếp. Kết nối nhiều điện thoại, mỗi chiếc với bố cục riêng, hoặc chuyển một chiếc điện thoại giữa các máy tính đã ghép nối.
+PhoneBox ghép nối một **ứng dụng Android** toàn màn hình với một **tác nhân máy tính (agent)** nhỏ gọn. Hãy xây dựng bảng điều khiển của bạn trong trình chỉnh sửa trực quan chạy trên trình duyệt: **153 widget**, **31 mẫu**, nhiều trang và xem trước trực tiếp. Kết nối nhiều điện thoại, mỗi chiếc với bố cục riêng, hoặc chuyển một chiếc điện thoại giữa các máy tính đã ghép nối.
 
 ## Bạn có thể làm gì
 
 | Dùng để | Những gì hiển thị trên điện thoại |
 |---|---|
 | **Giám sát PC** | CPU, GPU, RAM, ổ đĩa, mạng và ping; biểu đồ, chi tiết GPU và điều khiển tiến trình |
-| **Lập trình bằng AI** | Hạn mức của Claude, Codex, Grok và Antigravity, thời gian đặt lại và dự báo tốc độ tiêu thụ; các phiên Claude Code, Codex, OpenCode và Cursor cục bộ (chạy nguyên bản và bên trong WSL), cùng các phiên Grok, Antigravity, Pi, Gentle Shell và WorkBuddy; trạng thái review và CI trên GitHub; một bộ định tuyến LLM cục bộ (llama-swap) |
+| **Lập trình bằng AI** | Hạn mức của Claude, Codex, Grok và Antigravity, thời gian đặt lại và dự báo tốc độ tiêu thụ; các phiên Claude Code, Codex, OpenCode và Cursor cục bộ (chạy nguyên bản và bên trong WSL), cùng các phiên Grok, Antigravity, Pi, Gentle Shell, WorkBuddy và Vibe; trạng thái review và CI trên GitHub; một bộ định tuyến LLM cục bộ (llama-swap) |
 | **Điều khiển cảm ứng** | Phím tắt ứng dụng và URL, tổ hợp phím và macro; điều khiển âm thanh ứng dụng, micro, đa phương tiện, OBS và hệ thống thông qua [Control Deck](CONTROL-DECK.md) |
 | **Dùng hằng ngày** | Đang phát, radio trên internet, đồng hồ, thời tiết, lịch, lượt nhắc đến trên Slack, giờ cầu nguyện, ghi chú, danh sách kiểm tra, pomodoro và hẹn giờ |
 | **Tự động hóa** | Giá trị và thông báo qua webhook, MQTT, điều khiển Home Assistant và dashboard, cùng các quy tắc phản ứng theo hoạt động trên máy tính |
@@ -100,7 +101,7 @@ Hãy đọc các script trước khi chạy chúng: [Windows](../setup.ps1) · [
 | USB | Chỉ Wi-Fi |
 |---|---|
 | Bật **Tùy chọn nhà phát triển → Gỡ lỗi USB**, cắm cáp dữ liệu và chấp nhận lời nhắc cấp quyền trên điện thoại. Để trình cài đặt cài ứng dụng, hoặc dùng **Cài ứng dụng điện thoại** trong **Cài đặt → Chung → Kết nối điện thoại** (hiển thị khi điện thoại chưa có ứng dụng). | Cài APK từ [bản phát hành mới nhất](https://github.com/ersinkoc/phonebox/releases/latest). Wi-Fi mặc định đang tắt: mở trang cài đặt (biểu tượng khay hệ thống, hoặc `http://127.0.0.1:8765`), bật **Chung → Wi-Fi & Tailscale → Để điện thoại kết nối mà không cần cáp USB**, bấm **Lưu**, rồi bấm **Khởi động lại để áp dụng** ở phía trên. Chọn **Ghép nối điện thoại qua Wi-Fi**, quét mã QR ghép nối và xác nhận mã kiểm tra trùng khớp. |
-| Đánh thức và mở bảng điều khiển khi kết nối; hỗ trợ cập nhật ứng dụng qua adb. | Không cần adb hay tùy chọn nhà phát triển; cài bản cập nhật ứng dụng thủ công trừ khi bạn cấu hình USB về sau. |
+| Đánh thức và mở bảng điều khiển khi kết nối; hỗ trợ cập nhật ứng dụng qua adb. | Không cần adb hay tùy chọn nhà phát triển; chạm vào thông báo cập nhật trên bảng điều khiển để cập nhật ứng dụng qua Wi-Fi. |
 
 Ứng dụng điện thoại không có trên bất kỳ cửa hàng ứng dụng nào; nó chỉ được cung cấp qua các bản phát hành của kho này. Nó chạy trên Android 5.0
 trở lên. Một ứng dụng iOS đi kèm đang thử nghiệm (SwiftUI, dựng từ mã nguồn bằng Xcode) được mô tả trong
@@ -173,6 +174,9 @@ Linux musl (như Alpine) không có bản dựng phát hành. Xem [bảng tươn
 | [MQTT](MQTT.md) | Kết nối tới broker, các đăng ký, các hành động và widget MQTT |
 | [Máy in Klipper](KLIPPER.md) | Snapmaker U1 và các máy in Klipper khác với Moonraker, cùng widget máy in Klipper |
 | [Máy in Bambu Lab](BAMBU.md) | Kết nối các máy in Bambu Lab trong mạng của bạn và widget máy in Bambu Lab |
+| [Máy in OctoPrint](OCTOPRINT.md) | OctoPi và các máy chủ OctoPrint khác, cùng widget máy in OctoPrint |
+| [Trạng thái trang web](WEBSITES.md) | Kiểm tra các trang web của bạn từ máy tính, widget Trạng thái trang web và quy tắc "một trang web bị sập" |
+| [Jellyfin](JELLYFIN.md) | Kết nối máy chủ Jellyfin và widget Jellyfin: đang phát, xem tiếp và mới thêm gần đây |
 | [Widget Steam](STEAM.md) | Bạn bè trên Steam và hoạt động của bạn bè, cùng khóa Steam Web API |
 | [GitHub Copilot CLI](COPILOT-CLI.md) | Trạng thái của một phiên Copilot CLI trên bảng điều khiển, thông qua các hook của nó và webhook API |
 | [QNAP NAS](QNAP.md) | Chạy agent trong Container Station |
@@ -185,19 +189,9 @@ Các [tiện ích bổ sung cho UMIDIGI BISON](../extras/umidigi-bison) chứa b
 
 ## Tiện ích cộng đồng
 
-Các tiện ích bổ sung do chính tác giả của chúng viết và bảo trì. PhoneBox không review cũng không phân phối chúng. Chúng chạy bằng
-quyền của chính bạn trên máy tính và có thể thay đổi cài đặt PhoneBox thông qua `PUT /api/settings`, vì vậy hãy đọc kỹ tiện ích đó làm gì
-trước khi cài. `GET /api/settings` không trả về khóa và token cho chúng, nhưng đó không phải là một cơ chế đăng nhập: một chương trình trên
-máy tính của bạn có thể giả dạng trang cài đặt.
-
-| Tiện ích bổ sung | Chức năng | Những gì nó gửi ra ngoài PC |
-|---|---|---|
-| [PhoneBox Games Tab](https://github.com/lucasaz/phonebox-games-tab) (Windows) | Một trang Trò chơi với FPS trực tiếp, ảnh bìa và thời gian chơi, thông qua push API và một widget HTML tùy chỉnh | Tên gói của các ứng dụng Store / Xbox, kèm ngôn ngữ hiển thị và khu vực của Windows, gửi tới danh mục Microsoft Store (`displaycatalog.mp.microsoft.com`); ID ứng dụng của các trò chơi Steam gửi tới cửa hàng Steam (`store.steampowered.com`) để lấy địa chỉ ảnh bìa; điện thoại tải ảnh bìa từ các máy chủ hình ảnh của Microsoft và của Steam, mà URL của Steam chứa ID ứng dụng Steam của trò chơi |
-| [PhoneBox for GNOME](https://github.com/Gabrielmororo180/phonebox-gnome) (Linux, GNOME) | CPU và hạn mức phiên Claude trên thanh trên cùng của GNOME; một cú nhấp chuột sẽ mở bảng điều khiển, với các tab trang, ngay bên dưới nó. Cũng hoạt động như một widget trên màn hình nền | Không có gì của riêng nó; bảng điều khiển mà nó mở gửi các yêu cầu giống như trên điện thoại, chẳng hạn như dữ liệu thời tiết từ `api.open-meteo.com` (xem [PRIVACY.md](../PRIVACY.md)) |
-| [Phonebox Keyboard Addon](https://github.com/Ultraalmir/Keyboard-Addon-for-PhoneBox) (Windows) | Phím tắt bàn phím toàn cục để điều hướng trang trực tiếp, cùng các nút điều khiển Tiếp / Trước và một bảng cài đặt trên khay hệ thống | Không có gì; nó chỉ gọi agent cục bộ tại `127.0.0.1`|
-| [PhoneBox Spellbox](https://github.com/OtosanX/phonebox-spellbox) (Windows) | Một ứng dụng đi kèm và một add-on cho WoW Forever: phép thuật, thanh hành động, macro, vật phẩm và điều khiển thú cưng trên bảng điều khiển, thông qua push API và một widget HTML tùy chỉnh | Dữ liệu nhân vật và thanh hành động, nhãn launcher và hình ảnh bạn thêm vào, chỉ gửi tới các bảng điều khiển PhoneBox đã ghép nối của bạn; không gửi tới máy chủ nào khác |
-| [DeskPane](https://github.com/tomarai85/deskpane) (iPhone, iOS 15+) | Một ứng dụng iPhone không chính thức được dựng từ ứng dụng iOS đi kèm trong [ios/PhoneBox](../ios/PhoneBox/README.md), với giao diện đậm chất iOS, do tác giả của nó dựng và ký, không phải PhoneBox; có [bản beta TestFlight](https://testflight.apple.com/join/9BQYYgP9) cho những người không tự dựng bằng Xcode (bản thân TestFlight cần iOS 16 trở lên) | Không có gì của riêng nó; bảng điều khiển gửi các yêu cầu giống như trong ứng dụng Android, chẳng hạn như dữ liệu thời tiết từ `api.open-meteo.com` (xem [PRIVACY.md](../PRIVACY.md)). TestFlight gửi báo cáo sự cố, dữ liệu sử dụng như số phiên và số lượt cài đặt, cùng phản hồi bạn chọn gửi, tới Apple và nhà phát triển |
-| [PhoneBox Reminders](https://github.com/Varucard/phonebox-reminders) (Windows) | Lời nhắc và báo thức được viết trong một ghi chú trên bảng điều khiển và hiển thị dưới dạng thông báo PhoneBox, thông qua push API cùng các widget Note, Pushed value và HTML tùy chỉnh. Nó thêm một trang và hai phím tắt vào cài đặt PhoneBox, một lối tắt trên màn hình nền để mở cửa sổ quản lý lời nhắc từ máy tính, một lối tắt Startup kèm tiến trình PowerShell chạy nền, một tác vụ Task Scheduler cho mỗi lời nhắc, và một bản sao của `config.json` (có thể chứa các khóa PhoneBox của bạn) trong thư mục của nó; trình gỡ cài đặt của nó sẽ xóa tất cả những thứ đó | Không có gì; nó chỉ gọi agent cục bộ tại `127.0.0.1` |
+Các tiện ích do người khác viết mở rộng PhoneBox: một applet cho thanh trên cùng của GNOME, một màn hình cảm ứng ESP32,
+một ứng dụng iPhone, một trang homelab, phím tắt bàn phím, radar máy bay, các trang trò chơi và nhiều hơn nữa.
+[Xem tất cả, kèm những gì mỗi tiện ích gửi ra ngoài máy tính của bạn →](COMMUNITY-ADDONS.md) (tiếng Anh)
 
 ## Bảo mật & quyền riêng tư
 

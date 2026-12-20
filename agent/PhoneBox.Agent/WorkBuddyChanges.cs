@@ -40,8 +40,10 @@ public static class WorkBuddyChanges
     /// <summary>The latest change of this conversation, or null when it changed nothing (or has no record yet).
     /// <paramref name="titles"/> decides whether the file names are carried: with it off the counts still answer, so
     /// the row reads "3 files · +127 −40" and simply has no list to open.</summary>
-    public static WorkChangeSummary? Latest(string? sessionId, string? homeDir = null, bool titles = false)
+    public static WorkChangeSummary? Latest(string? sessionId, string? homeDir = null, bool titles = false,
+        WorkBuddyEdition? edition = null)
     {
+        edition ??= WorkBuddyEdition.Cn;
         if (string.IsNullOrWhiteSpace(sessionId)) return null;
         var home = homeDir ?? Environment.GetFolderPath(Environment.SpecialFolder.UserProfile);
         if (home.Length == 0) return null;
@@ -49,7 +51,7 @@ public static class WorkBuddyChanges
         // refuses in a name, NUL included — is refused rather than sanitised, because a "fixed up" id would
         // silently read someone else's record and an uncaught ArgumentException would end the live stream
         if (!WorkBuddyIds.Usable(sessionId)) return null;
-        var path = Path.Combine(home, ".workbuddy", "changes-index", sessionId + ".json");
+        var path = Path.Combine(home, edition.Folder, "changes-index", sessionId + ".json");
         var summary = Read(path);
         if (summary is null) return null;
         return titles ? summary : summary with { Names = [] };
@@ -86,7 +88,7 @@ public static class WorkBuddyChanges
             // same tick, and an edited record of the same length is rare but a rewritten one is not
             if (Cache.TryGetValue(path, out var hit) && hit.Ticks == ticks && hit.Length == length) return hit.Value;
             WorkChangeSummary? parsed;
-            try { parsed = Parse(File.ReadAllBytes(path)); }
+            try { parsed = Parse(SharedFile.ReadAllBytes(path)); }
             // a record being rewritten (IOException) or one this user cannot open: the row shows no summary. The stamp
             // is deliberately not cached here — a lock can clear without the file moving, so the next frame tries
             // again. Malformed JSON is different: Parse catches JsonException and answers "no summary", which IS

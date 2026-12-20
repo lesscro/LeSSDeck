@@ -49,7 +49,8 @@ Add a **Discord** widget to a page in the editor. Options:
 The **Side by side** layout (`layout: focus`) puts on the left a server switcher with the servers you used lately, the
 voice channel you are in with who is there (the speaking ring as in the list), and round call buttons: mic, sound,
 leave, plus **Screen** and **Chat** when screen share and the chat are on. On the right, tabs: the chosen server's voice
-channels as big keys (the one you are in first), the chat and the screen share. Recent notifications show under the
+channels as big keys (the one you are in first), the soundboard while you are in a voice channel (see
+[Soundboard](#soundboard)), the chat and the screen share. Recent notifications show under the
 channels, and the push-to-talk warning under the members, as in the list. Outside a voice channel the left side offers
 **Back to** the channel you were in last. The phone keeps only ids for this, in the panel's local storage: the last
 channel's (`dc-last`) and the servers used lately (`dc-recent`, for the switcher); names always come from Discord. A narrow widget drops the button labels,
@@ -65,6 +66,27 @@ key, release delay and sensitivity as they are. When push to talk is on but no k
 you; the widget then shows a warning, and one more tap switches back to voice activity. It uses the voice permission
 PhoneBox already asks for, so no new approval in Discord is needed.
 
+### Soundboard
+
+In the **Side by side** layout, while you are in a voice channel, a **Soundboard** tab lists the sounds Discord lets
+you play there: Discord's own sounds first, then each server's, the server you are in before the others, each as a key
+with its emoji and name. A tap plays the sound in your voice channel, as Discord's soundboard button does.
+
+- It uses Discord's `GET_SOUNDBOARD_SOUNDS` and `PLAY_SOUNDBOARD_SOUND` over the same local connection, covered by
+  the permissions PhoneBox already has (`rpc`, `rpc.voice.write`): **Discord asks for no new approval**.
+- The agent asks Discord for the list only while the tab is on screen and you are in a voice channel, and reuses it for
+  30 seconds. The phone gets each sound's id, name, Unicode emoji and server, nothing else (not who made it, not
+  the sound itself), at most 300 sounds.
+- Playing needs the same **Control** as mute and deafen: the Discord widget's own, or `discord.allowControl`. The
+  current-channel bar's Control is not enough. Without it the keys show but don't play.
+- Unlike the other actions, the soundboard always needs a Discord widget on an enabled page, also with
+  `discord.allowControl` on: the list is read only for the tab, and a sound plays only from that list.
+- The phone sends a sound's id and server; the agent plays only a sound from the list it read itself, for the server
+  it came from, and refuses anything else.
+- Discord's own limits stay: its cooldown between sounds, Nitro for a sound from another server, a channel where you
+  may not use the soundboard. When Discord refuses, the phone shows Discord's own words. If a Discord update no longer
+  knows these commands, the tab says the soundboard is not available, and the rest of the widget works as before.
+
 ### The current-channel bar
 
 The **Discord current channel** widget (`discord-bar`) is the voice channel you are in as a bar for any page: the
@@ -72,6 +94,10 @@ channel, who is there and mic / sound / leave. Wide it shows names and labelled 
 stacked avatars; with less room it drops sound, then chat, then screen. With screen share and the chat on, **Screen**
 and **Chat** open those views of a Discord widget on the first page that has one; while you share, **Screen** turns
 into **Stop sharing**.
+
+Turn on **Show only large Mute and Deafen buttons** to replace the channel bar with two large touch targets that
+show your current mute and deafen state. This option is off by default. Both layouts use the same Discord control
+permissions, so global Discord control can enable the buttons even when the widget's **Control** option is off.
 
 **Outside a voice channel it hides itself**, and the widgets right below it (or right above it) take its rows until
 you join again; turn **Hide outside a voice channel** off to keep it showing. After you leave, or while Discord
@@ -100,7 +126,10 @@ else: joining, the input mode, starting a share, the app list and the chat stay 
 ### Controlling Discord without the widget
 
 Shortcuts, scripts and custom widgets can use the same actions as the widget's buttons:
-`POST /api/discord/mute`, `/deafen`, `/inputmode`, `/leave` and `/join?channel=<id>` (an id from `GET /api/discord`). By
+`POST /api/discord/mute`, `/deafen`, `/inputmode`, `/leave` and `/join?channel=<id>` (an id from `GET /api/discord`), and
+`POST /api/discord/sound?id=<id>&guild=<server id>` (a sound from `GET /api/discord/sounds`, read while you are in a voice
+channel, and only while a Discord widget is on an enabled page, even with `discord.allowControl`; no `guild` for
+Discord's own sounds). By
 default they work only while a Discord widget with **Control** on is on an enabled page. A current-channel bar with its
 own **Control** on allows `mute`, `deafen` and `leave` only (not `inputmode` or `join`). To use them all without a
 widget, turn on **Let shortcuts and custom widgets control Discord** in **Settings › General › Discord**
@@ -147,6 +176,32 @@ favourites, so Discord is asked no more often than before. This only changes whi
 
 The phone only sends the id of a server or channel the agent itself listed, and the agent changes nothing but that
 widget's two favourite lists (`favGuilds`, `favChannels`).
+
+## Voice channel rules
+
+With Discord connected, open **Settings → Rules** and select someone joining or leaving your current voice channel.
+Leave the filter empty for everyone, or enter part of a display name (case insensitive) or an exact user ID.
+Digits alone match only an exact user ID, even if another member uses those digits in their display name.
+A filter containing only separators matches nobody. Separate alternatives with `|`. For example, use `Ana|Sam` with a notification containing `{detail}` to show matching names.
+
+Blank notifications use “Discord”. Page changes omit member names. For a push containing `{detail}`, enable
+**While active** to keep the value in memory only. Ending the rule leaves any replacement by another writer intact.
+A temporary push skips keys with a persistent value. The Test button is unavailable for temporary pushes.
+With **While active** disabled, the value can persist in `data.json` across restarts.
+
+PhoneBox compares member IDs between polls. The first reading after connecting or switching channels establishes the
+starting list. Changes between polls can be missed. Each rule acts once per evaluation for all matching members,
+subject to its schedule and cooldown. Events during cooldown are skipped. These triggers cannot be negated or used
+with a minimum duration or the night screen.
+
+**Hold** keeps the rule active for the configured seconds (30 if unset or zero). With **While active** enabled,
+a page change returns to the previous page when the rule ends. A new match outside cooldown restarts the timer
+without stacking page changes. Turn off **While active** to stay on the new page. New matches during the hold can repeat
+notifications and ordinary shortcuts. A panel that missed the first page request can act on a later match.
+
+In a mixed group, an event and a state becoming true together produce one action. For example,
+`any(discord-joined, busy)` can fire for a new join while busy stays true, or when busy first becomes true.
+Use `all` to require a state at the time of a join or departure.
 
 ## Screen share
 

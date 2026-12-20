@@ -12,39 +12,43 @@ public static class WorkBuddyNames
 {
     private static readonly object Gate = new();
     private static readonly IReadOnlyDictionary<string, string> Empty = new Dictionary<string, string>();
-    private static string _stamp = "";
-    private static string? _cachedFile;
-    private static IReadOnlyDictionary<string, string> _names = Empty;
+
+    // One slot per edition: both editions are read on the same frames, and a
+    // single shared slot would make them alternate and re-read their file every frame.
+    private sealed record Slot(string Stamp, string? File, IReadOnlyDictionary<string, string> Map);
+    private static readonly Slot[] _slots = [new("", null, Empty), new("", null, Empty)];
+    private static Slot SlotOf(WorkBuddyEdition edition) => edition == WorkBuddyEdition.Global ? _slots[1] : _slots[0];
 
     /// <summary>The display name of a WorkBuddy workspace, or null when WorkBuddy is not installed or has no name for it.</summary>
-    public static string? For(string? cwd, string? homeDir = null)
+    public static string? For(string? cwd, string? homeDir = null, WorkBuddyEdition? edition = null)
     {
+        edition ??= WorkBuddyEdition.Cn;
         if (string.IsNullOrWhiteSpace(cwd)) return null;
-        return Load(homeDir).TryGetValue(Normalize(cwd), out var name) && name.Length > 0 ? name : null;
+        return Load(homeDir, edition).TryGetValue(Normalize(cwd), out var name) && name.Length > 0 ? name : null;
     }
 
     /// <summary>WorkBuddy keys its map with lowercase forward slashes, so every lookup and key goes through this.</summary>
     internal static string Normalize(string path) => path.Replace('\\', '/').TrimEnd('/').ToLowerInvariant();
 
-    private static IReadOnlyDictionary<string, string> Load(string? homeDir)
+    private static IReadOnlyDictionary<string, string> Load(string? homeDir, WorkBuddyEdition? edition = null)
     {
+        edition ??= WorkBuddyEdition.Cn;
         var home = homeDir ?? Environment.GetFolderPath(Environment.SpecialFolder.UserProfile);
         if (home.Length == 0) return Empty;
-        var file = Path.Combine(home, ".workbuddy", "workspace-display-names.json");
+        var file = Path.Combine(home, edition.Folder, "workspace-display-names.json");
         // The hook runs on every permission request, so the file is only re-read when it actually changed. The path is
         // part of the stamp: two homes can hold files of the same age and size.
         var info = new FileInfo(file);
         var stamp = file + "|" + (info.Exists ? info.LastWriteTimeUtc.Ticks + "|" + info.Length : "-");
         lock (Gate)
         {
-            if (stamp == _stamp) return _names;
+            var slot = SlotOf(edition);
+            if (stamp == slot.Stamp) return slot.Map;
             var names = Read(file, out var settled);
             // A read that failed is not a refresh: the old names stay and the next request tries again. Storing the
             // stamp here would keep the folder fallback until something happened to touch the file.
-            if (!settled) return file == _cachedFile ? _names : Empty;
-            _cachedFile = file;
-            _stamp = stamp;
-            _names = names;
+            if (!settled) return file == slot.File ? slot.Map : Empty;
+            _slots[edition == WorkBuddyEdition.Global ? 1 : 0] = new Slot(stamp, file, names);
             return names;
         }
     }
@@ -54,7 +58,7 @@ public static class WorkBuddyNames
         settled = true;
         try
         {
-            using var doc = JsonDocument.Parse(File.ReadAllText(file));
+            using var doc = JsonDocument.Parse(SharedFile.ReadAllText(file));
             if (doc.RootElement.ValueKind != JsonValueKind.Object
                 || !doc.RootElement.TryGetProperty("workspaces", out var workspaces)
                 || workspaces.ValueKind != JsonValueKind.Object) return Empty;
@@ -73,6 +77,141 @@ public static class WorkBuddyNames
         // No WorkBuddy, or no file yet: that is a definite answer, and the card falls back to the folder name.
         catch (Exception e) when (e is FileNotFoundException or DirectoryNotFoundException) { return Empty; }
         catch { settled = false; return Empty; }   // locked or half-written: try again on the next request
+    }
+
+    private static string? Str(JsonElement e, string name) =>
+        e.TryGetProperty(name, out var v) && v.ValueKind == JsonValueKind.String ? v.GetString() : null;
+}
+
+/// <summary>
+/// The title WorkBuddy gave a chat, read from the two places it writes one. A chat's row used to
+/// be named by its workspace's display name (or the workspace folder), so a chat in a workspace
+/// never named — every fresh one, since WorkBuddy mints a new folder per conversation — showed
+/// "2026-12-07-05-54-51" on the phone. WorkBuddy itself titles the chat as soon as the first
+/// answer comes back: the sidebar snapshot (~/.workbuddy/&lt;user-uuid&gt;/sidebar-list-snapshot.json)
+/// holds a title for every chat it lists, and the transcript carries the same word as an
+/// <c>ai-title</c> record. <see cref="For"/> answers the snapshot's title for a session id; the
+/// <see cref="TitleOfRecord"/> overload takes the fresher of the two when a transcript was read
+/// anyway. Titles read here are what WorkBuddy writes, never something this sends on its own.
+/// </summary>
+public static class WorkBuddyTitles
+{
+    // the size is the cap on what gets parsed: a snapshot over it is skipped unread
+    // rather than read whole. WorkBuddy writes the file itself and it stays small
+    // (400+ chats ≈ 160 KB), so the cap only fires on something that is not the app's own file.
+    private const long MaxSnapshotBytes = 8 * 1024 * 1024;
+
+    private static readonly object Gate = new();
+    private static readonly IReadOnlyDictionary<string, string> Empty = new Dictionary<string, string>();
+
+    // One slot per edition: both editions are read on the same frames, and a
+    // single shared slot would make them alternate and re-read the snapshot every frame.
+    private sealed record Slot(string Stamp, string File, IReadOnlyDictionary<string, string> Map);
+    private static readonly Slot[] _slots = [new("", "", Empty), new("", "", Empty)];
+
+    /// <summary>
+    /// The chat's title from the snapshot, or null. Keyed by session id, the same id the row
+    /// already carries — the workspace path plays no part, so a chat in an unnamed workspace
+    /// is named the same way as one in a named one.
+    /// </summary>
+    public static string? For(string? sessionId, string? homeDir = null, WorkBuddyEdition? edition = null)
+    {
+        edition ??= WorkBuddyEdition.Cn;
+        if (string.IsNullOrWhiteSpace(sessionId)) return null;
+        var map = Load(homeDir, edition);
+        return map.TryGetValue(sessionId, out var title) && title.Length > 0 ? title : null;
+    }
+
+    /// <summary>
+    /// The title a transcript's own <c>ai-title</c> record carries. WorkBuddy writes the record
+    /// once it has a title, and the snapshot catches up on its own save cadence, so a chat
+    /// titled moments ago answers here before the snapshot does. A record holding only spaces
+    /// answers null: a title of blanks is no title, and letting one through would take the
+    /// place of a name the snapshot or the folder could still give.
+    /// </summary>
+    public static string? TitleOfRecord(JsonElement e) =>
+        NonEmpty(Str(e, "aiTitle"));
+
+    // the same reading the transcript tail uses: whitespace answers like no title at all
+    private static string? NonEmpty(string? s) => string.IsNullOrWhiteSpace(s) ? null : s;
+
+    private static IReadOnlyDictionary<string, string> Load(string? homeDir, WorkBuddyEdition? edition = null)
+    {
+        edition ??= WorkBuddyEdition.Cn;
+        var file = SnapshotFile(homeDir, edition);
+        var info = new FileInfo(file);
+        // The path is part of the stamp: two homes can hold files of the same age and size, and
+        // a test (or a second user) switching homes must not answer the other home's titles.
+        var stamp = file + "|" + (info.Exists ? info.LastWriteTimeUtc.Ticks + "|" + info.Length : "-");
+        lock (Gate)
+        {
+            var slot = _slots[edition == WorkBuddyEdition.Global ? 1 : 0];
+            if (stamp == slot.Stamp) return slot.Map;
+            var map = Read(file, out var settled);
+            // an unreadable file is not a refresh, but only the file the cached map came from may
+            // answer while it is being rewritten: for any other file the old map is another home's
+            // titles, and handing those out would name a chat after a stranger's — an unsettled
+            // read of a file this cache never held is no answer at all
+            if (!settled) return file == slot.File ? slot.Map : Empty;
+            _slots[edition == WorkBuddyEdition.Global ? 1 : 0] = new Slot(stamp, file, map);
+            return map;
+        }
+    }
+
+    /// <summary>
+    /// The snapshot lives under a per-user folder WorkBuddy names with a uuid. Only one user
+    /// folder holds one on this machine (checked 2026-12), and if several ever did, the newest
+    /// written one is the app's current user — a stale copy is better than no copy.
+    /// </summary>
+    private static string SnapshotFile(string? homeDir, WorkBuddyEdition? edition = null)
+    {
+        edition ??= WorkBuddyEdition.Cn;
+        var home = homeDir ?? Environment.GetFolderPath(Environment.SpecialFolder.UserProfile);
+        var root = Path.Combine(home, edition.Folder);
+        string? best = null;
+        var bestAt = long.MinValue;
+        try
+        {
+            foreach (var dir in Directory.EnumerateDirectories(root))
+            {
+                var f = Path.Combine(dir, "sidebar-list-snapshot.json");
+                var at = new FileInfo(f);
+                if (!at.Exists) continue;
+                var ticks = at.LastWriteTimeUtc.Ticks;
+                if (ticks > bestAt) (best, bestAt) = (f, ticks);
+            }
+        }
+        catch (Exception e) when (e is IOException or UnauthorizedAccessException) { }
+        return best ?? Path.Combine(root, "sidebar-list-snapshot.json");
+    }
+
+    private static IReadOnlyDictionary<string, string> Read(string file, out bool settled)
+    {
+        settled = true;
+        try
+        {
+            // a file over the cap is skipped unread, the same way a step file is:
+            // WorkBuddy writes the snapshot itself and it stays small, so an over-cap
+            // file is something else's and the titles it would give are nobody's.
+            if (new FileInfo(file) is { Exists: true } info && info.Length > MaxSnapshotBytes)
+                return Empty;
+            using var doc = JsonDocument.Parse(SharedFile.ReadAllText(file));
+            if (doc.RootElement.ValueKind != JsonValueKind.Object
+                || !doc.RootElement.TryGetProperty("items", out var items)
+                || items.ValueKind != JsonValueKind.Array) return Empty;
+            var map = new Dictionary<string, string>(StringComparer.Ordinal);
+            foreach (var item in items.EnumerateArray())
+            {
+                if (item.ValueKind != JsonValueKind.Object) continue;
+                var id = Str(item, "id");
+                var title = Str(item, "title");
+                if (string.IsNullOrWhiteSpace(id) || string.IsNullOrWhiteSpace(title)) continue;
+                map[id] = title;
+            }
+            return map;
+        }
+        catch (Exception e) when (e is FileNotFoundException or DirectoryNotFoundException) { return Empty; }
+        catch { settled = false; return Empty; }   // locked or half-written: try again on the next frame
     }
 
     private static string? Str(JsonElement e, string name) =>
@@ -118,7 +257,8 @@ public static class WorkBuddyTasks
     private static readonly object Gate = new();
 
     // The team lookup runs on every state refresh, and a team's lead session never changes; the stamp makes a
-    // change on disk (a new team, an edited config) the only reason to walk ~/.workbuddy/teams again.
+    // change on disk (a new team, an edited config) the only reason to walk the edition's teams folder again.
+    // Keyed by that folder, not the home: two editions share a home and must never answer with each other's map.
     private static readonly Dictionary<string, (string Stamp, Dictionary<string, string> Map)> TeamCache = new();
 
     // WorkFeed.Build walks every chat's list every two seconds and a chat with a plan answers the same "3/7" each
@@ -140,8 +280,10 @@ public static class WorkBuddyTasks
     /// <summary>The chat's task progress, or null when the chat has no task list or it holds no task this can read.
     /// <paramref name="titles"/> decides whether the running step's subject is carried: with it off the counts are
     /// still read and returned, because "3/7" needs the files and names nothing.</summary>
-    public static WorkBuddyProgress? For(string? sessionId, string? homeDir = null, bool titles = false, bool steps = false)
+    public static WorkBuddyProgress? For(string? sessionId, string? homeDir = null, bool titles = false, bool steps = false,
+        WorkBuddyEdition? edition = null)
     {
+        edition ??= WorkBuddyEdition.Cn;
         if (string.IsNullOrWhiteSpace(sessionId)) return null;
         var home = homeDir ?? Environment.GetFolderPath(Environment.SpecialFolder.UserProfile);
         if (home.Length == 0) return null;
@@ -150,7 +292,7 @@ public static class WorkBuddyTasks
         // tasks as this chat's. The team name used below needs no check: it is a folder name an enumeration returned.
         if (!WorkBuddyIds.Usable(sessionId)) return null;
 
-        if (ListOf(home, sessionId) is not { } progress) return null;
+        if (ListOf(home, sessionId, edition) is not { } progress) return null;
         // The steps and subject are kept in the cache beside the counts so that flipping a switch costs no
         // re-parse; they are dropped here, the one place the value leaves for the phone. The step list goes only
         // when the row draws it (progressDetail compact or full, <paramref name="steps"/>): with it off the phone
@@ -165,15 +307,15 @@ public static class WorkBuddyTasks
     /// ordinary answer — most chats never write a list — and it is also the moment a cached list for that folder, if
     /// one is left over from before the folder was removed, has to go.
     /// </summary>
-    private static WorkBuddyProgress? ListOf(string home, string sessionId)
+    private static WorkBuddyProgress? ListOf(string home, string sessionId, WorkBuddyEdition edition)
     {
-        var own = Path.Combine(home, ".workbuddy", "tasks", sessionId);
+        var own = Path.Combine(home, edition.Folder, "tasks", sessionId);
         if (Directory.Exists(own)) return From(own);
         // A chat that runs as a team is filed under the team's name rather than its own session id, so looking only by
         // session id would leave every team chat — the case that most needs a progress line — blank. The session id
         // wins when both exist: it is the chat's own list, and a team name is shared by every chat in that team.
-        if (!Teams(home).TryGetValue(sessionId, out var team)) { Drop(own); return null; }
-        var shared = Path.Combine(home, ".workbuddy", "tasks", team);
+        if (!Teams(home, edition).TryGetValue(sessionId, out var team)) { Drop(own); return null; }
+        var shared = Path.Combine(home, edition.Folder, "tasks", team);
         if (Directory.Exists(shared)) return From(shared);
         Drop(shared);
         return null;
@@ -266,7 +408,7 @@ public static class WorkBuddyTasks
             // the size is the cap on what gets parsed: a file over it is skipped unread rather than counted wrong
             if (file.Length > MaxStepBytes) continue;
             byte[] bytes;
-            try { bytes = File.ReadAllBytes(file.FullName); }
+            try { bytes = SharedFile.ReadAllBytes(file.FullName); }
             // gone between the listing and now: this read is short by one, and the next listing will not have it
             catch (Exception e) when (e is FileNotFoundException or DirectoryNotFoundException) { continue; }
             // one half-written or locked file must not cost the phone the rest of the list
@@ -362,14 +504,18 @@ public static class WorkBuddyTasks
     }
 
     /// <summary>Which team each lead session belongs to, read from ~/.workbuddy/teams/&lt;name&gt;/config.json.</summary>
-    private static Dictionary<string, string> Teams(string home)
+    private static Dictionary<string, string> Teams(string home, WorkBuddyEdition? edition = null)
     {
-        var root = Path.Combine(home, ".workbuddy", "teams");
+        edition ??= WorkBuddyEdition.Cn;
+        var root = Path.Combine(home, edition.Folder, "teams");
         // never having made a team is the ordinary case, and it has to cost one stat rather than a folder walk
         var stamp = Stamp(root);
         lock (Gate)
         {
-            if (TeamCache.TryGetValue(home, out var hit) && hit.Stamp == stamp) return hit.Map;
+            // keyed by the edition's teams folder, as TaskCache is keyed by its folder: once two
+            // editions share a home, a key of the home alone would let one edition answer with the
+            // other's team map whenever the two stamps happened to match
+            if (TeamCache.TryGetValue(root, out var hit) && hit.Stamp == stamp) return hit.Map;
             var map = ReadTeams(root, out var settled, out var unread);
             // A config that could not be opened leaves its team out of this read, and a lock can clear without the
             // file's time or length moving, so a stamp written now would keep the chat without its tasks until
@@ -381,10 +527,10 @@ public static class WorkBuddyTasks
             // settled read: see ReadTeams.
             if (settled)
             {
-                TeamCache[home] = (stamp, map);
+                TeamCache[root] = (stamp, map);
                 return map;
             }
-            if (TeamCache.TryGetValue(home, out var known))
+            if (TeamCache.TryGetValue(root, out var known))
                 foreach (var (lead, team) in known.Map)
                     if (unread is null || unread.Contains(team)) map.TryAdd(lead, team);
             return map;
@@ -426,7 +572,7 @@ public static class WorkBuddyTasks
                 // A config this large is not one WorkBuddy wrote, so there is no team here to miss and no reason to
                 // come back: it is skipped the same way an oversized step file is.
                 if (!file.Exists || file.Length > MaxTeamConfigBytes) continue;
-                using var doc = JsonDocument.Parse(File.ReadAllBytes(file.FullName));
+                using var doc = JsonDocument.Parse(SharedFile.ReadAllBytes(file.FullName));
                 if (doc.RootElement.ValueKind != JsonValueKind.Object) continue;
                 if (Str(doc.RootElement, "leadSessionId") is not { Length: > 0 } lead) continue;
                 // the folder name is what WorkBuddy named the task folder after; the config's own "name" can differ

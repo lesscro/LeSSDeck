@@ -11,7 +11,7 @@ This document tracks implementation and evidence; a catalog entry or demo is not
 | Microphone / devices | Microphone volume/mute, input/output selection, push-to-talk, audio scenes, ducking | Implemented; lease expiry/overlap/restoration tests pass; physical microphone/default-device mutations deliberately not exercised during active work |
 | Music | Player selection, transport, seek, shuffle/repeat, playlists, queue/favorites, soundboard, sleep timer | Implemented; Spotify PKCE, disconnect, rate-limit and URI tests pass; actual Spotify account connection remains user setup |
 | Application controls | Running application dock, keys, macros, window layouts, desktops, projects/folders, snippets, presentations | Implemented with computer-configured bindings; foreground/window/presentation actions need the corresponding running application |
-| Display / system | Brightness, display profiles, power plans, work/focus profiles, lock/display off, sleep/restart | Implemented; destructive power actions require opt-in and a single-use hold nonce; power and display mutations not executed during active work |
+| Display / system | Brightness, display profiles, power plans, work/focus profiles, lock/display off, sleep/hibernate/restart/shutdown | Implemented; destructive power actions require opt-in and a single-use hold nonce; power and display mutations not executed during active work |
 | OBS | Input mixer, scenes, source visibility, recording/streaming, replay buffer, transitions, virtual camera | Implemented; WebSocket fixture verifies native protocol requests and resource validation; browser mute interaction passes |
 | Meetings | Meeting shortcuts, Discord shortcuts, microphone/camera indicators, meeting profiles/timers | Implemented; timer persistence browser test passes; app shortcuts require user-specific bindings |
 | Development / automation | Build/test tasks, dev servers, services, Docker, GitHub workflows, scripts, Home Assistant scenes | Implemented, reusing existing Docker/HA widgets; owned-process stop test preserves unrelated processes; workflow dispatch and service mutations require configured targets |
@@ -53,6 +53,8 @@ preview data and catalog entries do not replace those checks.
    through PowerDevil's `org.kde.ScreenBrightness` and `busctl`. Other desktops list none for now.
 4. Add a template or individual widgets under **Pages**, enable needed control permissions, then Save. Template
    creation does not install external applications or create executable bindings automatically.
+
+In the Media remote widget options, turn on **Hide widget title** to make more room for the track and playback controls.
 
 Turn on **Show media sources** in the Media remote widget options to put a source picker in its header.
 It shares the standalone **Media sources** selection. Tapping a badge selects a player. Playback continues in its current state. The picker hides for a pinned player or when fewer than two players are available.
@@ -101,6 +103,38 @@ manifests on Windows, not playlist webpages.
 | Services | Configure the actual Windows service name and start/stop/restart | Reads real service state; restart waits for stop/start state transitions. Permission failures are reported. |
 | Docker / Home Assistant | Configure their existing integrations and widget control permissions | Existing container and entity/scene controls remain available; no duplicate daemon or account is introduced. |
 
+### Spotify queue player buttons
+
+The Spotify queue widget has player buttons in its Now playing card: shuffle, previous, play/pause, next, repeat (off,
+then the playlist, then the song) and a heart for liked songs. Turn them off with the widget's **Player buttons** option.
+
+- They go through the Spotify Web API like the queue taps, so they control whichever device Spotify is playing on, and use
+  `user-modify-playback-state`, which Spotify control already asks for.
+- Shuffle, repeat and play/pause show the state Spotify reports. The agent reads it from `me/player` with the queue, so
+  the buttons add no request.
+- The heart shows whether the song is in your liked songs only when the library scopes are granted (a Spotify library
+  widget is in use). The agent asks once each time the song changes. Without them the heart still saves the song.
+
+### Spotify library
+
+The Spotify library widget (off until you add it) shows your playlists and your liked songs. Tap a playlist to see its
+tracks and **Play playlist** to start it; tap a track to play it inside that playlist, so the rest of the playlist follows.
+A liked song plays with the liked songs after it on the same page.
+
+- Access: the widget needs three more Spotify scopes, `playlist-read-private`, `playlist-read-collaborative` and
+  `user-library-read`. They are asked for only while a Spotify library widget is on an enabled page, so an account
+  connected before shows "Reconnect Spotify to allow playlists" on the widget and in **Control Deck › Spotify connection**:
+  press **Connect Spotify** once more. A Spotify connection without the widget keeps its old scopes.
+- What reaches the phone: an id, a name, the artist (or the playlist's owner) and a cover from `i.scdn.co`, 50 items a
+  page, at most 250 playlists and 500 tracks in a list. The agent reuses a page for a minute and keeps it in memory for
+  up to 15 minutes for the play check below (less if the cache fills up or the account changes); nothing is written to
+  disk.
+- Playing: the phone sends back only ids. The agent plays a playlist or track only if it handed it out in the last
+  15 minutes, for the account connected now.
+- Since February 2026 Spotify lists the tracks only of playlists you own or collaborate on. Other playlists (such as the
+  ones made by Spotify) open with a note and can still be played as a whole.
+- No search yet.
+
 ### Plex (Caldera Amp)
 
 The Plex queue and Plex playlists widgets show what is playing on a Plex Companion player and start Plex playlists on it.
@@ -116,7 +150,9 @@ Plex control needs a Plex Companion player such as Caldera Amp on this computer.
 
 Tasks and development servers use executable shortcut IDs. Only processes launched by that binding are stopped;
 output is bounded to the latest 64 KiB and readable only from desktop settings. Task timeout is thirty minutes;
-development-server timeout is twenty-four hours. Foreground shortcuts type/send keys to the current application;
+development-server timeout is twenty-four hours. The Development servers widget sends a stop only for a server the
+agent reports as starting or running, and a start otherwise; it reads an exit of its own as stopped with the exit
+code. Foreground shortcuts type/send keys to the current application;
 configure application/global shortcuts appropriately. Presentation bindings target PowerPoint or LibreOffice.
 
 ## Platforms and connection behavior
@@ -148,7 +184,18 @@ for five seconds. Microphones are never read: an output without a listed monitor
 application goes away. That property is PipeWire's, so meters start only when `pactl info` names a server "on
 PipeWire"; under PulseAudio itself no capture starts and the levels stay at 0. KDE Plasma still lists any monitor capture as "using the microphone" in its tray (as it does for
 other mixers' meters), so the indicator shows PhoneBox while the meters run. Ducking, which waits for signal on a
-microphone, does not start on Linux. On macOS, on Linux without `pactl`, and on Linux
+microphone, does not start on Linux.
+
+On macOS the agent reads every output and microphone from Core Audio, with nothing to install: each one's volume and
+mute, and switching the default output and microphone, so the device volume, microphone, push-to-talk, emergency mute,
+audio profiles and output/input selection widgets (Output selection, Microphone selection, Audio devices) work. A
+device with both directions, such as a USB or Bluetooth headset, is listed once as an output and once as a microphone;
+its id is `output:` or `input:` followed by Core Audio's device UID, which stays the same across reconnects and
+restarts. macOS has one default device per direction, so all three Windows roles follow it, as on Linux. Hidden devices
+are left out; a Continuity microphone (an iPhone) is listed while it is there. macOS has no public interface for
+application streams, so the application mixer and application volume say they are only on Windows, and the channel
+balance does too, as per-channel volumes are not listed; level meters stay at 0. A widget saved with the system output
+that macOS listed before (`default`) follows the default output. On Linux without `pactl`, and on Linux
 where `pactl` has not yet reached a sound server (PipeWire without pipewire-pulse), master volume/media controls
 remain available. Once `pactl` has answered, a sound server that stops answering shows the audio widgets as
 unavailable. On Linux/macOS soundboard/radio
@@ -157,7 +204,8 @@ actions use installed `ffplay`, `mpv`, `cvlc`/`vlc` (plus macOS `afplay` for loc
 APIs are available. Do not interpret cross-platform compilation as native feature parity.
 
 **Devices to show** on the Microphone selection and Output selection widgets saves the ids of the ticked devices; none
-ticked shows every device. On Windows the id is the Core Audio endpoint id, which stays the same across restarts and
+ticked shows every device. The Audio devices card carries the same lists per direction (**Output devices to show** and
+**Microphone devices to show**) for its output and microphone sections. On Windows the id is the Core Audio endpoint id, which stays the same across restarts and
 when a USB device is unplugged and plugged in again, but changes when its driver is upgraded or the device is
 reinstalled. On Linux it is the `pactl` sink or source name, which the sound server builds from the card (its bus path,
 or a USB or Bluetooth device's serial or address) and its profile (`alsa_output.pci-0000_00_1f.3.analog-stereo`), so
@@ -166,8 +214,13 @@ from music to headset mode). A ticked device that is not connected is skipped, a
 ticked and marked unavailable; when none of the ticked devices is connected the widget says so. Tick the device again
 after a driver update.
 
+**Output selection** also has an icon button beside each device. Pick a built-in icon or upload a PNG, WEBP or SVG
+(up to 512 KB), then save. The picture appears alongside the device label. **Remove** returns to text only.
+Icons belong to this widget and follow the same device ids as the checklist. Choosing an icon does not tick a device.
+The agent keeps uploads under `icons/outputs` in the settings folder and removes unused pictures on the next save.
+
 Listening is an explicit desktop opt-in and a user-started phone action. It streams default-output loopback PCM to the
-phone (on Linux the default output's monitor through `parec`, on PipeWire only, as 16-bit stereo; silence is not sent), stops when its widget leaves view, and allows at most two listeners. The agent streams only to a phone that shows a Listen to PC audio widget on an enabled page, and a slow phone gets the newest audio (old packets are dropped) rather than a growing delay. On Linux the opt-in is its own switch (`controls.linuxListening`, off by default), and KDE Plasma's tray shows the capture as microphone use. Enabling it does not reroute other apps.
+phone (on Linux the default output's monitor through `parec`, on PipeWire only, as 16-bit stereo; silence is not sent), stops when its widget leaves view, and allows at most two listeners. A Listen widget with **Keep playing on other pages** on (off by default) instead keeps playing while another page is shown — still stopping when the panel is hidden — and the panel shows a 🎧 sign while it plays: tap the sign or any Listen button to stop. The media (Now Playing) widget can carry the same button in its volume row with its **Listen to PC audio** option on (the agent then authorizes that widget by name only with the option on, and its own **Keep playing on other pages** option decides the same way). The agent streams only to a phone that shows a Listen to PC audio widget on an enabled page, and a slow phone gets the newest audio (old packets are dropped) rather than a growing delay. On Linux the opt-in is its own switch (`controls.linuxListening`, off by default), and KDE Plasma's tray shows the capture as microphone use. Enabling it does not reroute other apps.
 On Windows, **Settings › Control Deck › Output to listen to** can pick another playback device, for example a virtual
 cable (VB-Cable's `CABLE Input`) that applications play into, so their sound reaches the phone without the PC's
 speakers. If the chosen output is not there when listening starts, nothing is sent: the agent does not fall back to
@@ -186,3 +239,28 @@ loses its response, the app reports an unknown result rather than retrying a pos
 - Destructive power actions require an explicit hold/confirmation interaction. Device controls use the actual
   selected device identity. Push-to-talk must restore the previous microphone state after release, disconnect or timeout.
 - Live validation must preserve the user's active work and restore temporary audio changes.
+
+## Equalizer (Linux)
+
+The **Equalizer** widget is a ten-band graphic equalizer (31, 62, 125, 250, 500 Hz, 1, 2, 4, 8 and 16 kHz) for everything
+the computer plays. It needs PipeWire with `pw-cli`, `pw-dump` and `pactl` (the package that provides `pactl` is
+`pipewire-pulse` or `pulseaudio-utils`); without them, and on Windows and macOS, the widget says it is unavailable.
+
+- **Turn on** starts a PipeWire filter chain of peaking filters (one octave wide) as an output named "PhoneBox EQ". It
+  plays into the output that was the default and becomes the default, so every application goes through it.
+- **Turn off** makes the previous output the default again and stops the chain. The PhoneBox agent only ever stops
+  the process it started itself.
+- A fader changes its band while the sound plays; it sends once the finger lifts, in half-dB steps within ±12 dB.
+  **Reset** sets every band to 0 dB. The curve and the on/off choice are kept in `equalizer.json` next to `agent.log`,
+  and the agent turns the equalizer on again at start when it was on.
+- Playing into another output later (a Bluetooth headset, say) is not equalized: the chain plays into the output it
+  started with. To move it to another output, turn the equalizer **off** first (that gives the old output back), pick the
+  new output as the default, then turn the equalizer **on** again. Turning it off and on after picking the output would
+  only bring the old output back and capture it again.
+- If the computer cannot say which output is the default, the equalizer does not start rather than risk playing into
+  itself; and if it cannot switch to its own output, the start is undone and reported as failed.
+- The phone only sends a band number and a gain; the agent runs no command the phone supplies.
+- Like the other widgets that control the computer, the phone may turn it on, move a band or **Reset** only while an
+  Equalizer widget on an enabled page has **Allow turning the equalizer on and changing it from the phone** ticked (off by
+  default). Removing or hiding the widget, or unticking the option, takes that control away; turning it off always
+  works, and a restart brings the equalizer back only while such a widget is on a page.

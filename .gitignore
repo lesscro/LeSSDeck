@@ -49,9 +49,7 @@ tools/ui-tests/node_modules/
 tools/ui-tests/test-results/
 
 .wrongstack/
-!/.wrongstack/
 /.wrongstack/*
-!/.wrongstack/project.json
 
 
 *.log
@@ -59,3 +57,9 @@ tools/ui-tests/test-results/
 # The Fluent theme's page-bar logos (Edge, Xbox, Copilot...) are Microsoft trademarks: kept out of the repository.
 # A page whose logo file is missing shows its emoji instead (see android/app/src/main/assets/www/wx/README.md).
 android/app/src/main/assets/www/wx/win-*.png
+# Python bytecode
+__pycache__/
+*.pyc
+acp-sessions/
+!/.wrongstack/
+!/.wrongstack/project.json
