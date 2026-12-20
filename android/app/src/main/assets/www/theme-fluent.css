@@ -263,3 +263,22 @@ html[data-theme="fluent"] .w-counter .pb.main { background: var(--accent); color
 html[data-theme="fluent"] body.tb-info #dots.pagebar:not(.pb-vertical) { left: 220px; right: 220px; background: transparent; border-color: transparent; }
 html[data-theme="fluent"] body.tb-info #dots.pagebar:not(.pb-vertical) .dot { padding: 0 8px; }
 html[data-theme="fluent"] body.tb-info #dots.pagebar:not(.pb-vertical) .dot:nth-last-child(n+19), html[data-theme="fluent"] body.tb-info #dots.pagebar:not(.pb-vertical) .dot:nth-last-child(n+19) ~ .dot { padding: 0 5px; }
+
+/* Numpad: the Windows 11 Calculator's keys. Digits are the lighter ones, operators and Num sit a step darker, Enter takes
+   the accent. A pressed key sinks a little (transform only). */
+html[data-theme="fluent"] .np-grid { grid-gap: 4px; }
+html[data-theme="fluent"] .np-key {
+  border: 0; border-top: 1px solid rgba(255, 255, 255, .06); border-radius: 8px;
+  background: rgba(255, 255, 255, .06); color: var(--text); font-weight: 400;
+  box-shadow: inset 0 -1px 0 rgba(0, 0, 0, .28);
+  transition: transform .1s, background .1s;
+}
+html[data-theme="fluent"] .np-key.np-digit { background: rgba(255, 255, 255, .11); font-weight: 600; }
+html[data-theme="fluent"] .np-key[data-key="enter"] { background: #4cc2ff; color: #06223a; font-weight: 700; box-shadow: none; border-top-color: rgba(255, 255, 255, .35); }
+html[data-theme="fluent"] .np-key:active { transform: scale(.96); background: rgba(255, 255, 255, .16); }
+html[data-theme="fluent"] .np-key.np-digit:active { background: rgba(255, 255, 255, .2); }
+html[data-theme="fluent"] .np-key[data-key="enter"]:active { background: #3aa9e0; }
+html[data-theme="fluent"] .np-key:disabled { opacity: .5; }
+html[data-theme="fluent"] .np-note { background: rgba(11, 11, 15, .72); border-radius: 12px; color: var(--muted); }
+html[data-theme="fluent"] .np-key[data-key="enter"], html[data-theme="fluent"] .np-key[data-key="add"] { font-size: 26px; }
+html[data-theme="fluent"] .np-key[data-key="subtract"], html[data-theme="fluent"] .np-key[data-key="multiply"], html[data-theme="fluent"] .np-key[data-key="divide"] { font-size: 22px; }
