@@ -282,3 +282,99 @@ html[data-theme="fluent"] .np-key:disabled { opacity: .5; }
 html[data-theme="fluent"] .np-note { background: rgba(11, 11, 15, .72); border-radius: 12px; color: var(--muted); }
 html[data-theme="fluent"] .np-key[data-key="enter"], html[data-theme="fluent"] .np-key[data-key="add"] { font-size: 26px; }
 html[data-theme="fluent"] .np-key[data-key="subtract"], html[data-theme="fluent"] .np-key[data-key="multiply"], html[data-theme="fluent"] .np-key[data-key="divide"] { font-size: 22px; }
+
+/* AI quotas: horizontal gauges of what is left, segmented like the sessions page (no rings, no permanent animation) */
+.q-hbar { display: none; }
+html[data-theme="fluent"] .q-card .q-dial, html[data-theme="fluent"] .q-card .q-meta { display: none; }
+html[data-theme="fluent"] .q-card .q-rings, html[data-theme="fluent"] .q-card .q-rings.q-rings-grid {
+  display: flex; flex-direction: column; justify-content: space-evenly; gap: 4px; padding: 8px 0 2px;
+  grid-template-columns: none; grid-template-rows: none; font-size: 14px;
+}
+html[data-theme="fluent"] .q-card .q-ring { display: block; min-width: 0; }
+html[data-theme="fluent"] .q-card .q-hbar { display: block; }
+html[data-theme="fluent"] .q-hrow { display: flex; align-items: baseline; justify-content: space-between; gap: 10px; margin-bottom: 5px; }
+html[data-theme="fluent"] .q-hlabel { font-weight: 600; font-size: .95em; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; min-width: 0; }
+html[data-theme="fluent"] .q-hval { font-size: 1.05em; font-weight: 650; font-variant-numeric: tabular-nums; flex: none; }
+html[data-theme="fluent"] .q-segs { display: flex; gap: 4px; height: 10px; }
+html[data-theme="fluent"] .q-segs i { flex: 1; border-radius: 5px; background: rgba(255, 255, 255, .1); }
+html[data-theme="fluent"] .q-segs i.on { background: var(--qc, var(--q, #4cc2ff)); }
+html[data-theme="fluent"] .q-hreset { margin-top: 4px; font-size: .85em; color: var(--muted); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; min-height: 1.2em; }
+/* opening: the gauges of a page light up one after the other, once, when the page comes into view (.play, set by main.js) */
+@keyframes q-seg-in { from { opacity: 0; transform: scaleX(.3); } to { opacity: 1; transform: none; } }
+html[data-theme="fluent"] .page.play :is(.q-segs i.on, .ah-ticks i.on, .ah-segs i:not(.idle)) { animation: q-seg-in .28s cubic-bezier(.16, 1, .3, 1) both; }
+html[data-theme="fluent"] .page.play .q-segs i:nth-child(1) { animation-delay: 0ms; }
+html[data-theme="fluent"] .page.play .ah-ticks i:nth-child(1) { animation-delay: 0ms; }
+html[data-theme="fluent"] .page.play .ah-segs i:nth-child(1) { animation-delay: 0ms; }
+html[data-theme="fluent"] .page.play .q-segs i:nth-child(2) { animation-delay: 26ms; }
+html[data-theme="fluent"] .page.play .ah-ticks i:nth-child(2) { animation-delay: 26ms; }
+html[data-theme="fluent"] .page.play .ah-segs i:nth-child(2) { animation-delay: 26ms; }
+html[data-theme="fluent"] .page.play .q-segs i:nth-child(3) { animation-delay: 52ms; }
+html[data-theme="fluent"] .page.play .ah-ticks i:nth-child(3) { animation-delay: 52ms; }
+html[data-theme="fluent"] .page.play .ah-segs i:nth-child(3) { animation-delay: 52ms; }
+html[data-theme="fluent"] .page.play .q-segs i:nth-child(4) { animation-delay: 78ms; }
+html[data-theme="fluent"] .page.play .ah-ticks i:nth-child(4) { animation-delay: 78ms; }
+html[data-theme="fluent"] .page.play .ah-segs i:nth-child(4) { animation-delay: 78ms; }
+html[data-theme="fluent"] .page.play .q-segs i:nth-child(5) { animation-delay: 104ms; }
+html[data-theme="fluent"] .page.play .ah-ticks i:nth-child(5) { animation-delay: 104ms; }
+html[data-theme="fluent"] .page.play .ah-segs i:nth-child(5) { animation-delay: 104ms; }
+html[data-theme="fluent"] .page.play .q-segs i:nth-child(6) { animation-delay: 130ms; }
+html[data-theme="fluent"] .page.play .ah-ticks i:nth-child(6) { animation-delay: 130ms; }
+html[data-theme="fluent"] .page.play .ah-segs i:nth-child(6) { animation-delay: 130ms; }
+html[data-theme="fluent"] .page.play .q-segs i:nth-child(7) { animation-delay: 156ms; }
+html[data-theme="fluent"] .page.play .ah-ticks i:nth-child(7) { animation-delay: 156ms; }
+html[data-theme="fluent"] .page.play .ah-segs i:nth-child(7) { animation-delay: 156ms; }
+html[data-theme="fluent"] .page.play .q-segs i:nth-child(8) { animation-delay: 182ms; }
+html[data-theme="fluent"] .page.play .ah-ticks i:nth-child(8) { animation-delay: 182ms; }
+html[data-theme="fluent"] .page.play .ah-segs i:nth-child(8) { animation-delay: 182ms; }
+html[data-theme="fluent"] .page.play .q-segs i:nth-child(9) { animation-delay: 208ms; }
+html[data-theme="fluent"] .page.play .ah-ticks i:nth-child(9) { animation-delay: 208ms; }
+html[data-theme="fluent"] .page.play .ah-segs i:nth-child(9) { animation-delay: 208ms; }
+html[data-theme="fluent"] .page.play .q-segs i:nth-child(10) { animation-delay: 234ms; }
+html[data-theme="fluent"] .page.play .ah-ticks i:nth-child(10) { animation-delay: 234ms; }
+html[data-theme="fluent"] .page.play .ah-segs i:nth-child(10) { animation-delay: 234ms; }
+html[data-theme="fluent"] .page.play .q-segs i:nth-child(11) { animation-delay: 260ms; }
+html[data-theme="fluent"] .page.play .ah-ticks i:nth-child(11) { animation-delay: 260ms; }
+html[data-theme="fluent"] .page.play .ah-segs i:nth-child(11) { animation-delay: 260ms; }
+html[data-theme="fluent"] .page.play .q-segs i:nth-child(12) { animation-delay: 286ms; }
+html[data-theme="fluent"] .page.play .ah-ticks i:nth-child(12) { animation-delay: 286ms; }
+html[data-theme="fluent"] .page.play .ah-segs i:nth-child(12) { animation-delay: 286ms; }
+html[data-theme="fluent"] .page.play .q-segs i:nth-child(13) { animation-delay: 312ms; }
+html[data-theme="fluent"] .page.play .ah-ticks i:nth-child(13) { animation-delay: 312ms; }
+html[data-theme="fluent"] .page.play .ah-segs i:nth-child(13) { animation-delay: 312ms; }
+html[data-theme="fluent"] .page.play .q-segs i:nth-child(14) { animation-delay: 338ms; }
+html[data-theme="fluent"] .page.play .ah-ticks i:nth-child(14) { animation-delay: 338ms; }
+html[data-theme="fluent"] .page.play .ah-segs i:nth-child(14) { animation-delay: 338ms; }
+html[data-theme="fluent"] .page.play .q-segs i:nth-child(15) { animation-delay: 364ms; }
+html[data-theme="fluent"] .page.play .ah-ticks i:nth-child(15) { animation-delay: 364ms; }
+html[data-theme="fluent"] .page.play .ah-segs i:nth-child(15) { animation-delay: 364ms; }
+html[data-theme="fluent"] .page.play .q-segs i:nth-child(16) { animation-delay: 390ms; }
+html[data-theme="fluent"] .page.play .ah-ticks i:nth-child(16) { animation-delay: 390ms; }
+html[data-theme="fluent"] .page.play .ah-segs i:nth-child(16) { animation-delay: 390ms; }
+html[data-theme="fluent"] .page.play .q-segs i:nth-child(17) { animation-delay: 416ms; }
+html[data-theme="fluent"] .page.play .ah-ticks i:nth-child(17) { animation-delay: 416ms; }
+html[data-theme="fluent"] .page.play .ah-segs i:nth-child(17) { animation-delay: 416ms; }
+html[data-theme="fluent"] .page.play .q-segs i:nth-child(18) { animation-delay: 442ms; }
+html[data-theme="fluent"] .page.play .ah-ticks i:nth-child(18) { animation-delay: 442ms; }
+html[data-theme="fluent"] .page.play .ah-segs i:nth-child(18) { animation-delay: 442ms; }
+html[data-theme="fluent"] .page.play .q-segs i:nth-child(19) { animation-delay: 468ms; }
+html[data-theme="fluent"] .page.play .ah-ticks i:nth-child(19) { animation-delay: 468ms; }
+html[data-theme="fluent"] .page.play .ah-segs i:nth-child(19) { animation-delay: 468ms; }
+html[data-theme="fluent"] .page.play .q-segs i:nth-child(20) { animation-delay: 494ms; }
+html[data-theme="fluent"] .page.play .ah-ticks i:nth-child(20) { animation-delay: 494ms; }
+html[data-theme="fluent"] .page.play .ah-segs i:nth-child(20) { animation-delay: 494ms; }
+html[data-theme="fluent"] .page.play .q-segs i:nth-child(21) { animation-delay: 520ms; }
+html[data-theme="fluent"] .page.play .ah-ticks i:nth-child(21) { animation-delay: 520ms; }
+html[data-theme="fluent"] .page.play .ah-segs i:nth-child(21) { animation-delay: 520ms; }
+html[data-theme="fluent"] .page.play .q-segs i:nth-child(22) { animation-delay: 546ms; }
+html[data-theme="fluent"] .page.play .ah-ticks i:nth-child(22) { animation-delay: 546ms; }
+html[data-theme="fluent"] .page.play .ah-segs i:nth-child(22) { animation-delay: 546ms; }
+html[data-theme="fluent"] .page.play .q-segs i:nth-child(23) { animation-delay: 572ms; }
+html[data-theme="fluent"] .page.play .ah-ticks i:nth-child(23) { animation-delay: 572ms; }
+html[data-theme="fluent"] .page.play .ah-segs i:nth-child(23) { animation-delay: 572ms; }
+html[data-theme="fluent"] .page.play .q-segs i:nth-child(24) { animation-delay: 598ms; }
+html[data-theme="fluent"] .page.play .ah-ticks i:nth-child(24) { animation-delay: 598ms; }
+html[data-theme="fluent"] .page.play .ah-segs i:nth-child(24) { animation-delay: 598ms; }
+html[data-theme="fluent"] .page.play .ah-ticks i:nth-child(25) { animation-delay: 624ms; }
+html[data-theme="fluent"] .page.play .ah-ticks i:nth-child(26) { animation-delay: 650ms; }
+html[data-theme="fluent"] .page.play .ah-ticks i:nth-child(27) { animation-delay: 676ms; }
+html[data-theme="fluent"] .page.play .ah-ticks i:nth-child(28) { animation-delay: 702ms; }

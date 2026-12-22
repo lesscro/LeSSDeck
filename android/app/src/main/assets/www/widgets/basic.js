@@ -1209,7 +1209,13 @@ function quotaCard(p, { flex, sessionDetails }) {
     const shown = inv ? Math.max(0, 100 - l.percent) : l.percent;
     dial.innerHTML = ringSvg(shown, inv ? undefined : pace?.elapsed); // numbers only
     dial.appendChild(h('div', 'q-pct', String(Math.round(shown)), h('small', null, '%')));
-    rings.appendChild(h('div', 'q-ring', dial, h('div', 'q-meta', h('div', 'q-label', quotaText(l.label)), (p.id === 'codex' || p.id === 'antigravity' || p.id === 'claude') ? h('div', 'q-left', tpv('{n}% left', { n: Math.max(0, Math.round(100 - l.percent)) })) : null, h('div', 'q-reset', fmtReset(l.resetsAt, p.id === 'copilot' && p.source === 'local') || quotaText(l.resetDescription) || ''),
+    // Fluent shows a horizontal gauge of what is left (hidden by the other themes), like the segments of the sessions page
+    const leftPct = Math.max(0, Math.min(100, 100 - l.percent)), lit = Math.round(leftPct / 100 * 24);
+    const hbar = h('div', 'q-hbar', h('div', 'q-hrow', h('span', 'q-hlabel', quotaText(l.label)), h('b', 'q-hval', tpv('{n}% left', { n: Math.round(leftPct) }))),
+      h('div', 'q-segs', ...Array.from({ length: 24 }, (_, i) => h('i', i < lit ? 'on' : null))),
+      h('div', 'q-hreset', fmtReset(l.resetsAt, p.id === 'copilot' && p.source === 'local') || quotaText(l.resetDescription) || ''));
+    if (dial.style.getPropertyValue('--qc')) hbar.style.setProperty('--qc', dial.style.getPropertyValue('--qc'));
+    rings.appendChild(h('div', 'q-ring', dial, hbar, h('div', 'q-meta', h('div', 'q-label', quotaText(l.label)), (p.id === 'codex' || p.id === 'antigravity' || p.id === 'claude') ? h('div', 'q-left', tpv('{n}% left', { n: Math.max(0, Math.round(100 - l.percent)) })) : null, h('div', 'q-reset', fmtReset(l.resetsAt, p.id === 'copilot' && p.source === 'local') || quotaText(l.resetDescription) || ''),
       pace ? h('div', 'q-pace ' + pace.cls, pace.text) : null)));
   }
   if (!limits.length) rings.appendChild(h('div', 'q-reset', tp('No data')));

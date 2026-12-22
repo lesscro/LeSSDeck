@@ -3712,6 +3712,31 @@ export function reflowPage(pi) {
 export function updateDots() {
   $('dots').querySelectorAll('i').forEach((d, i) => d.classList.toggle('on', i === curPage));
   $('dots').querySelectorAll('.dot').forEach((d, i) => d.classList.toggle('on', i === curPage));
+  watchPagesInView();
+}
+// The gauges of a page light up once each time the page really comes into view (all pages are built at start, so a
+// plain CSS animation would have played long before): the page gets .play for a moment, and nothing runs while it is
+// out of view or when its data only refreshes.
+let pageView = null;
+function watchPagesInView() {
+  if (typeof IntersectionObserver !== 'function') return;
+  if (!pageView) {
+    pageView = new IntersectionObserver((entries) => {
+      for (const e of entries) {
+        const pg = e.target;
+        if (e.intersectionRatio >= 0.6) {
+          if (pg.dataset.vis === '1') continue;
+          pg.dataset.vis = '1';
+          pg.classList.remove('play');
+          void pg.offsetWidth;
+          pg.classList.add('play');
+          clearTimeout(pg._playT);
+          pg._playT = setTimeout(() => pg.classList.remove('play'), 1400);
+        } else if (e.intersectionRatio < 0.2) { pg.dataset.vis = ''; pg.classList.remove('play'); }
+      }
+    }, { threshold: [0, 0.2, 0.6, 1] });
+  }
+  document.querySelectorAll('#pager > .page').forEach((pg) => pageView.observe(pg));
 }
 
 export let snapTimer = 0;
